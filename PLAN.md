@@ -49,3 +49,12 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | 6 | Hard dark patch on the ground beside the hall (station 6) | softer, lighter shadow |
 | 7 | Polished wafer hidden behind the saw at station 3 | polishing point moved to the visible side of the pad |
 
+
+**Pass 3** (window sizes not looked at before: tablet, phone sideways, small laptop, large monitor)
+| # | Weak point | Fix |
+|---|---|---|
+| 1 | Tablet upright: title ran into the text, machines squeezed into a strip | upright screens of any size use the phone arrangement, with larger type |
+| 2 | Phone sideways: card number over the logo, text cut off, number plates on a heap | own compact arrangement, plates without words |
+| 3 | Phone sideways: picture tiny and controls out of view in mooD | picture fills the height, thumbs left and right of it |
+| 4 | Large monitor: small type in a huge picture | larger type, card and plates from 1800 px |
+| 5 | Header height was a fixed number in the camera maths | measured from the page |

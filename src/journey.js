@@ -57,10 +57,10 @@ export class Journey {
   }
 
   layout(w, h, cardRect, hero) {
-    const phone = w < 760; this.phone = phone; this.aspect = w / h;
-    const hdr = 1 - 2 * ((phone ? 58 : 64) / h);
+    const phone = w <= h, short = !phone && h <= 520; this.phone = phone; this.short = short; this.aspect = w / h; // the same rules as in style.css
+    const hdr = 1 - 2 * (document.getElementById('bar').offsetHeight / h);
     this.safe = phone ? { x0: -0.92, x1: 0.92, y0: 1 - 2 * (cardRect.top - 10) / h, y1: hdr } : { x0: -1 + 2 * (cardRect.right + 24) / w, x1: 0.95, y0: -0.90, y1: hdr };
-    const full = phone ? { x0: -0.93, x1: 0.93, y0: 1 - 2 * (hero.bottom - 12) / h, y1: 1 - 2 * (hero.top + 44) / h } : { x0: -0.95, x1: 0.95, y0: -0.88, y1: 1 - 2 * (hero.top + 34) / h };
+    const full = phone ? { x0: -0.93, x1: 0.93, y0: 1 - 2 * (hero.bottom - 12) / h, y1: 1 - 2 * (hero.top + 44) / h } : short ? { x0: -1 + 420 / w, x1: 0.96, y0: -0.92, y1: hdr - 40 / h } : { x0: -0.95, x1: 0.95, y0: -0.88, y1: 1 - 2 * (hero.top + 34) / h };
     const hall = new THREE.Box3(V([0, 0, 0]), V([this.man.hall[0], 2.3, this.man.hall[1]])), hp = boxPoints(hall);
     this.pose = { hero: fit(hp, phone ? 90 : 0, phone ? 60 : 50, full, FOV, this.aspect) };
     this.pose.end = fit(hp, phone ? 90 : 0, phone ? 62 : 52, this.safe, FOV, this.aspect);

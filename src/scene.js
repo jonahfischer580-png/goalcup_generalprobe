@@ -79,7 +79,7 @@ export class Scene {
   }
 
   resize() {
-    const w = innerWidth, h = this.canvas.parentElement.clientHeight, phone = w < 760;
+    const w = innerWidth, h = this.canvas.parentElement.clientHeight, phone = w <= h;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h; this.camera.updateProjectionMatrix();

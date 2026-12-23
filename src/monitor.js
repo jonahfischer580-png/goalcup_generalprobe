@@ -9,12 +9,12 @@ export function buildMonitor(root) {
   root.innerHTML = `<div class="room">
     <div class="say"><h2>And does it run?</h2>
       <p>This is mooD, a small shooter made for this page. It runs on a chip that exists only as a simulation: a RISC-V processor that works through the game’s machine code one instruction at a time.</p></div>
-    <div class="desk" id="play"><div class="monitor">
+    <div class="play"><div class="desk" id="play"><div class="monitor">
       <div class="glass"><canvas id="screen" width="${W}" height="${H}" tabindex="0" aria-label="mooD, a one-room shooter. Press Enter to start."></canvas></div>
       <div class="chin"><b>mooD</b><i></i></div></div><div class="neck"></div><div class="foot"></div></div>
     <div id="pad" aria-label="Game controls">
       <div class="cross"><button data-k="up" aria-label="Forward"></button><button data-k="left" aria-label="Turn left"></button><button data-k="right" aria-label="Turn right"></button><button data-k="down" aria-label="Back"></button></div>
-      <button data-k="fire">Fire</button></div>
+      <button data-k="fire">Fire</button></div></div>
     <p class="keys"><kbd>Enter</kbd> start <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> move and turn <kbd>A</kbd><kbd>D</kbd> sidestep <kbd>Space</kbd> fire <kbd>Esc</kbd> let go of the keys</p>
     <dl class="facts">
       <div><dt>Processor</dt><dd>RISC-V, 32 bit</dd><dd class="sub">512 KB of memory, no operating system</dd></div>

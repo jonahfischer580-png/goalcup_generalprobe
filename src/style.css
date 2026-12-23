@@ -38,6 +38,7 @@ a { color: inherit; }
 .room { max-width: 1180px; margin: auto; display: grid; justify-items: center; }
 .say { width: 100%; display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 20px 48px; align-items: end; margin-bottom: 34px; }
 .say h2 { font-size: clamp(38px, 5.4vw, 76px); line-height: .95; font-weight: 800; font-stretch: 116%; letter-spacing: -.03em; }
+.play { width: 100%; display: grid; justify-items: center; }
 .desk { width: min(100%, calc((100vh - 176px) * 1.28)); display: grid; justify-items: center; position: relative; }
 .desk::before { content: ''; position: absolute; inset: 8% -24% -16%; background: radial-gradient(closest-side, #5b8f9a3d, transparent); pointer-events: none; }
 .monitor { position: relative; width: 100%; padding: 2.6% 2.6% 0; border-radius: 14px; background: linear-gradient(178deg, #f4f5f5, #cfd4d5 70%, #aab1b3); box-shadow: 0 1px 0 #fff inset, 0 -3px 6px #0003 inset, 0 30px 60px #0009; }
@@ -67,7 +68,7 @@ kbd { display: inline-block; min-width: 26px; padding: 1px 7px; margin: 0 2px 0 
   #pad [data-k=fire] { width: 124px; height: 124px; border-radius: 50%; background: #c93a06; font-size: 20px; font-weight: 700; }
   #pad button[data-p] { filter: brightness(1.45); }
 }
-@media (max-width: 759px) {
+@media (max-aspect-ratio: 1/1) { /* phone and tablet held upright: picture above, text below */
   :root { --head: 56px; }
   html { font-size: 16px; }
   #bar { padding: 0 16px; gap: 14px; background: #dfe3e4e8; } #map { width: 104px; height: 26px; }
@@ -82,4 +83,31 @@ kbd { display: inline-block; min-width: 26px; padding: 1px 7px; margin: 0 2px 0 
   #mood { padding: 22vh 16px 40px; } .say { grid-template-columns: 1fr; gap: 10px; margin-bottom: 20px; } .facts { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; }
   .dark #bar { background: #14191be8; }
   .monitor { padding: 12px 12px 0; } .glass { box-shadow: 0 0 0 4px #15191b, 0 0 0 5px #596164; border-radius: 6px; }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) {
+  html { font-size: 19px; } .hero h1 { left: 28px; top: 84px; } .hero .lead { left: 28px; right: 28px; font-size: 21px; max-width: 520px; }
+  .card, .end .card { padding: 24px 28px 32px; } .card .no { font-size: 72px; margin-right: 18px; } .card h2 { font-size: 34px; min-height: 62px; margin-bottom: 12px; } .card p { font-size: 19px; line-height: 1.45; max-width: 640px; }
+  #bar { padding: 0 28px; gap: 24px; } #map { width: 186px; height: 40px; } #tags b { min-width: 34px; height: 34px; font-size: 19px; }
+  #mood { padding: 22vh 28px 56px; } .say h2 { font-size: 68px; } .facts { grid-template-columns: repeat(3, 1fr); gap: 24px; } .facts dd { font-size: 19px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) { /* phone held sideways */
+  :root { --head: 48px; }
+  #bar { padding: 0 20px; gap: 16px; } .mark { font-size: 17px; } #map { width: 112px; height: 26px; } .jump { padding: 6px 14px; }
+  .hero h1 { left: 20px; top: 66px; width: 190px; font-size: 44px; } .hero .lead { left: 20px; right: auto; top: 164px; width: 176px; font-size: 14.5px; } .hero .cue { left: 20px; bottom: 16px; font-size: 14.5px; }
+  .card { width: 40vw; max-width: 340px; padding: 54px 18px 14px 20px; } .card .no { font-size: 46px; margin-left: -2px; } .card h2 { font-size: 20px; margin: 10px 0 6px; } .card p { font-size: 14px; line-height: 1.4; } .card p + p { margin-top: 5px; } .card dl { display: none; }
+  #tags span { padding: 2px; font-size: 0; gap: 0; } #tags b { min-width: 20px; height: 20px; font-size: 12px; }
+  #mood { padding-inline: 20px; } .desk { scroll-margin-top: 8px; width: min(56vw, calc((100vh - 60px) * 1.28)); } .chin { height: 24px; font-size: 13px; } .neck { height: 10px; } .foot { height: 6px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 520px) and (pointer: coarse) { /* thumbs left and right of the picture */
+  .desk { scroll-margin-top: 52px; } .play { position: relative; min-width: 0; } .room { grid-template-columns: minmax(0, 1fr); }
+  #pad { position: absolute; inset: 0; width: auto; max-width: none; margin: 0; pointer-events: none; } #pad > * { pointer-events: auto; }
+  .cross { grid: 'a u b' 46px 'l m r' 46px 'c d e' 46px / 46px 46px 46px; } #pad [data-k=fire] { width: 104px; height: 104px; }
+}
+@media (min-width: 1800px) and (min-height: 960px) { /* large screens are looked at from further away */
+  :root { --head: 80px; } html { font-size: 22px; }
+  #bar { padding: 0 40px; } .mark { font-size: 26px; } #map { width: 240px; height: 52px; } .jump { font-size: 20px; padding: 12px 24px; }
+  .hero h1 { left: 40px; top: 104px; } .hero .lead { right: 40px; top: 112px; width: 400px; font-size: 24px; } .hero .cue { left: 40px; }
+  .card { width: 540px; padding: 120px 44px 40px 40px; } .card .no { font-size: 170px; } .card h2 { font-size: 42px; } .card dl { font-size: 19px; }
+  #tags span { font-size: 19px; padding: 4px 12px 4px 4px; } #tags b { min-width: 32px; height: 32px; font-size: 19px; }
+  .room { max-width: 1500px; } .keys { font-size: 19px; } kbd { font-size: 18px; } .facts dt, .facts .sub { font-size: 19px; } .facts dd { font-size: 27px; }
 }
