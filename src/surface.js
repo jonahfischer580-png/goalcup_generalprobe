@@ -1,0 +1,115 @@
+// One shader for everything: baked light, studio reflections, real brushed metal, yellow lithography light.
+import * as THREE from 'three';
+
+function streakTexture() {
+  const n = 256, d = new Uint8Array(n * n * 4);
+  let s = 7;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let y = 0; y < n; y++) {
+    // each row is one long scratch whose depth drifts slowly along its length
+    const a = rnd(), b = rnd(), ph = rnd() * 6.283, ph2 = rnd() * 6.283, w = 1 + Math.floor(rnd() * 3);
+    for (let x = 0; x < n; x++) {
+      const t = (x / n) * 6.2832, i = (y * n + x) * 4;
+      const h = 0.5 + (a - 0.5) * (0.75 + 0.35 * Math.sin(t * w + ph)) + (b - 0.5) * 0.25 * Math.sin(t * (w + 4) + ph2);
+      d[i] = 255 * Math.min(1, Math.max(0, h)); d[i + 1] = 255 * rnd(); d[i + 2] = 0; d[i + 3] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8; t.needsUpdate = true;
+  return t;
+}
+
+export const shared = {
+  tStreak: { value: null }, uFilm: { value: new THREE.Color('#a9b4c4') }, uPattern: { value: 0 }, uGlow: { value: 1 }, uFade: { value: 1 },
+};
+
+export function surface({ light, movers, transparent = false, lit = true }) {
+  shared.tStreak.value ||= streakTexture();
+  const m = new THREE.MeshStandardMaterial({ transparent, depthWrite: !transparent, side: THREE.FrontSide, opacity: transparent ? 0.3 : 1 });
+  const u = { ...shared, tLight: { value: light }, tMovers: { value: movers.tex }, uLit: { value: lit ? 1 : 0 } };
+  m.userData.uniforms = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute vec4 aCol; attribute vec4 aSurf; uniform highp sampler2D tMovers;
+        varying vec4 vCol; varying vec3 vSurf; varying vec3 vLP; varying vec3 vLN; varying vec2 vLUv; varying vec3 vWP;`)
+      .replace('#include <beginnormal_vertex>', `
+        int mi = int(aSurf.w + 0.5);
+        mat4 MV = mat4(texelFetch(tMovers, ivec2(0, mi), 0), texelFetch(tMovers, ivec2(1, mi), 0), texelFetch(tMovers, ivec2(2, mi), 0), texelFetch(tMovers, ivec2(3, mi), 0));
+        vec3 objectNormal = mat3(MV) * normal;`)
+      .replace('#include <begin_vertex>', `vec3 transformed = (MV * vec4(position, 1.0)).xyz;
+        vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vSurf = vec3(aSurf.x / 255.0, aSurf.y / 255.0, aSurf.z); vLP = position; vLN = normal; vLUv = uv; vWP = transformed;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying vec4 vCol; varying vec3 vSurf; varying vec3 vLP; varying vec3 vLN; varying vec2 vLUv; varying vec3 vWP;
+        uniform sampler2D tLight, tStreak; uniform vec3 uFilm; uniform float uPattern, uGlow, uLit, uFade;`)
+      .replace('#include <map_fragment>', `
+        float fin = floor(vSurf.z + 0.5);
+        vec3 al = abs(normalize(vLN));
+        bool flat_ = al.y > 0.7;
+        vec2 bc = flat_ ? vec2(vLP.x, vLP.z) : vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y);
+        float fine = texture2D(tStreak, bc * vec2(1.6, 6.4)).r, broad = texture2D(tStreak, bc * vec2(0.5, 1.5) + 0.37).r;
+        float streak = (fine * 0.6 + broad * 0.4) - 0.5;
+        diffuseColor.rgb = vCol.rgb;
+        if (fin == 1.0) diffuseColor.rgb *= 1.0 + streak * 0.20;
+        if (fin == 2.0) diffuseColor.rgb *= 0.985 + 0.03 * texture2D(tStreak, vLP.xy * 9.0 + vLP.z * 7.0).g;
+        float wGrid = 0.0;
+        if (fin == 4.0) {
+          vec2 c = vLP.xz / 0.0115; vec2 g = abs(fract(c) - 0.5); vec2 id = floor(c) + 0.5;
+          float inside = step(length(id) * 0.0115, 0.066);
+          float aa = fwidth(c.x) + 0.02;
+          wGrid = inside * (1.0 - smoothstep(0.44 - aa, 0.44 + aa, max(g.x, g.y)));
+          float cell = fract(sin(dot(floor(c * 4.0), vec2(12.9, 78.2))) * 43758.5);
+          diffuseColor.rgb = mix(uFilm, uFilm * (0.55 + 0.75 * cell), wGrid * uPattern);
+        }
+        diffuseColor.a = ${transparent ? 'vCol.a > 0.0 ? 1.0 : (vCol.b < 0.3 ? 0.42 : 0.20)' : '1.0'};`)
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vSurf.y + (fin == 1.0 ? streak * 0.22 : 0.0), 0.05, 1.0);`)
+      .replace('#include <metalnessmap_fragment>', `float metalnessFactor = vSurf.x;`)
+      .replace('#include <normal_fragment_maps>', `
+        if (fin == 1.0) {
+          vec3 along = flat_ ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), vLN) + vec3(1e-4));
+          vec3 T = normalize((viewMatrix * vec4(along, 0.0)).xyz), V = normalize(vViewPosition);
+          vec3 across = normalize(cross(normal, T));
+          vec3 bent = normalize(cross(cross(T, V), T));
+          normal = normalize(mix(normal, bent, 0.30) + across * streak * 0.15);
+        }
+        if (fin == 4.0) normal = normalize(normal + (viewMatrix * vec4(dFdx(wGrid) + 0.02 * sin(floor(vLP.x / 0.0115)), 0.0, 0.02 * sin(floor(vLP.z / 0.0115) * 2.0), 0.0)).xyz * uPattern);`)
+      .replace('#include <emissivemap_fragment>', `
+        totalEmissiveRadiance = vCol.rgb * vCol.a * 0.95 * uGlow;
+        if (fin == 3.0) { // operator screen: a few honest lines, no text
+          vec2 s = vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y) * 34.0;
+          float ln = step(0.45, fract(s.y)) * step(fract(sin(floor(s.y) * 12.9) * 43758.5) * 0.8 + 0.2, 1.0 - 0.0 * s.x);
+          float bar = step(fract(s.x * 0.13 + 0.1 * floor(s.y)), 0.35 + 0.5 * fract(sin(floor(s.y) * 7.7) * 91.7));
+          totalEmissiveRadiance = vec3(0.02, 0.10, 0.12) + vec3(0.10, 0.55, 0.62) * ln * bar;
+        }`)
+      .replace('#include <aomap_fragment>', `
+        float Lb = 0.92;
+        if (uLit > 0.5) { float q = texture2D(tLight, vLUv).r; Lb = q * q * 1.5; }
+        vec3 tint = vec3(1.0);
+        float litho = smoothstep(11.02, 11.14, vWP.x) * (1.0 - smoothstep(3.0, 3.9, vWP.z)) * uFade;
+        tint = mix(tint, vec3(1.12, 0.80, 0.30), litho * 0.80);
+        reflectedLight.indirectDiffuse = material.diffuseColor * Lb * tint * 1.06 * (1.0 - 0.8 * vCol.a);
+        float so = smoothstep(0.0, 0.55, Lb);
+        reflectedLight.indirectSpecular *= mix(0.16, 1.0, so) * mix(vec3(1.0), tint, 0.85);`);
+  };
+  m.customProgramCacheKey = () => 'surface' + transparent;
+  return m;
+}
+
+// Studio for reflections: bright ceiling with long soft boxes, darker horizon so metal gets contrast
+export function studio(renderer) {
+  const sc = new THREE.Scene(), add = (w, h, x, y, z, v, rx = Math.PI / 2, ry = 0) => {
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(v, v, v * 1.02), side: THREE.DoubleSide }));
+    q.position.set(x, y, z); q.rotation.set(rx, ry, 0); sc.add(q);
+  };
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(20, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, vertexShader: 'varying vec3 p; void main(){p=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: 'varying vec3 p; void main(){ float y=p.y; vec3 up=mix(vec3(.26,.29,.32),vec3(.80,.83,.86),smoothstep(.0,.8,y)); vec3 dn=mix(vec3(.16,.18,.20),vec3(.48,.48,.46),smoothstep(0.,.7,-y)); vec3 c=y>0.?up:dn; c*=1.-.45*exp(-pow((y-.02)*7.,2.)); gl_FragColor=vec4(c,1.);}' }));
+  sc.add(dome);
+  for (const x of [-7, 0, 7]) add(1.7, 16, x, 9, 0, 3.4);
+  add(12, 5, 0, 5, 14, 1.9, 0); add(5, 8, -14, 4, 0, 2.6, 0, Math.PI / 2); add(3, 8, 14, 3, 4, 1.4, 0, Math.PI / 2);
+  const pm = new THREE.PMREMGenerator(renderer), rt = pm.fromScene(sc, 0.015);
+  pm.dispose(); sc.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
+  return rt.texture;
+}

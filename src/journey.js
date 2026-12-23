@@ -1,0 +1,158 @@
+// Everything on screen is a pure function of the scroll position, so scrolling back reverses it exactly.
+import * as THREE from 'three';
+import { fit, boxPoints } from './fit.js';
+import { MoverTable, smooth } from './assembly.js';
+import { FILM, ROUNDS } from './content.js';
+
+const V = (a) => new THREE.Vector3(...a), lerp = THREE.MathUtils.lerp, span = (t, a, b) => smooth((t - a) / (b - a));
+export const FOV = 28;
+
+// viewing angles: [azimuth, elevation] desktop / phone. Front-row machines are seen from the aisle side (azimuth near 180).
+const VIEW = {
+  s01: [-14, 24], s02: [24, 14], s03: [-20, 27], s04: [20, 22], s05: [-16, 28], s06: [16, 20],
+  s07: [164, 34], s08: [196, 38], s09: [162, 34], s10: [150, 36],
+};
+// what the wafer does inside each station: points visited, and the shape in which it leaves
+const WORK = {
+  s01: { stops: ['work'], from: 'sand', to: 'chunks' }, s02: { stops: ['work'], from: 'chunks', to: 'crystal' },
+  s03: { stops: ['work', 'polish'], from: 'crystal', to: 'wafer' }, s04: { stops: ['work'], tilt: 1, inside: [-0.62, 0, 0] },
+  s05: { stops: ['work'], spin: 6 }, s06: { stops: ['work'] }, s07: { stops: ['develop', 'work'] }, s08: { stops: ['work', 'anneal'], tilt: 1 },
+  s09: { stops: ['work', 'polish'] }, s10: { stops: ['probe', 'work', 'bond', 'press'], from: 'wafer', to: 'chip' },
+};
+export const ORDER = ['hero', 's01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 'loop', 's10', 'end'];
+
+export class Journey {
+  constructor(man) {
+    this.man = man; this.st = Object.fromEntries(man.stations.map((s) => [s.id, s]));
+    const r = man.rail, y = r.y + 0.14, b = r.back, f = r.front, R = r.right, L = r.left;
+    const P = (x, z) => new THREE.Vector3(x, y, z);
+    const round = (pts, rad) => { // polyline with rounded corners
+      const c = new THREE.CurvePath();
+      let cur = pts[0];
+      for (let i = 1; i < pts.length - 1; i++) {
+        const d1 = pts[i - 1].clone().sub(pts[i]).normalize(), d2 = pts[i + 1].clone().sub(pts[i]).normalize();
+        const p1 = pts[i].clone().addScaledVector(d1, rad), p2 = pts[i].clone().addScaledVector(d2, rad);
+        c.add(new THREE.LineCurve3(cur, p1)); c.add(new THREE.QuadraticBezierCurve3(p1, pts[i], p2)); cur = p2;
+      }
+      c.add(new THREE.LineCurve3(cur, pts[pts.length - 1])); return c;
+    };
+    this.main = round([P(1, b), P(R, b), P(R, f), P(1, f)], 0.42);
+    this.loop = round([P(9.95, b), P(R, b), P(R, f), P(L, f), P(L, b), P(9.95, b)], 0.25);
+    this.main.arcLengthDivisions = this.loop.arcLengthDivisions = 400;
+    this.dock = {};
+    for (const s of man.stations) this.dock[s.id] = this.nearest(this.main, new THREE.Vector3(s.points.dock[0], y, s.points.dock[2] > 4.4 ? f : b));
+    this.dockLoop = { s04: 0, s09: this.nearest(this.loop, P(this.st.s09.points.dock[0], f)) };
+  }
+  nearest(c, p) { let best = 0, bd = 1e9; for (let i = 0; i <= 2000; i++) { const d = c.getPointAt(i / 2000).distanceTo(p); if (d < bd) { bd = d; best = i / 2000; } } return best; }
+
+  // bounding box of the parts that open, over the whole motion, plus the working points
+  openBox(sid, manOver) {
+    const s = manOver || this.st[sid], box = new THREE.Box3();
+    for (const p of s.points ? Object.entries(s.points) : []) if (p[0] !== 'dock') box.expandByPoint(V(p[1]).addScalar(0.16)).expandByPoint(V(p[1]).addScalar(-0.16));
+    for (const [n, b] of Object.entries(s.moverBoxes || {})) for (const o of [0, 0.5, 1]) {
+      const m = MoverTable.matrix(s.movers[n], o);
+      for (const c of boxPoints(b)) box.expandByPoint(c.applyMatrix4(m));
+    }
+    return box;
+  }
+
+  layout(w, h, cardRect) {
+    const phone = w < 760; this.phone = phone; this.aspect = w / h;
+    const hdr = 1 - 2 * ((phone ? 58 : 64) / h);
+    this.safe = phone ? { x0: -0.92, x1: 0.92, y0: 1 - 2 * (cardRect.top - 10) / h, y1: hdr } : { x0: -1 + 2 * (cardRect.right + 24) / w, x1: 0.95, y0: -0.90, y1: hdr };
+    const full = phone ? { x0: -0.93, x1: 0.93, y0: -0.80, y1: 0.62 } : { x0: -0.95, x1: 0.95, y0: -0.88, y1: 0.50 };
+    const hall = new THREE.Box3(V([0, 0, 0]), V([this.man.hall[0], 2.3, this.man.hall[1]])), hp = boxPoints(hall);
+    this.pose = { hero: fit(hp, phone ? 90 : 0, phone ? 60 : 50, full, FOV, this.aspect) };
+    this.pose.end = fit(hp, phone ? 90 : 0, phone ? 62 : 52, phone ? this.safe : { x0: -0.94, x1: 0.94, y0: -0.86, y1: hdr }, FOV, this.aspect);
+    this.closeup = {};
+    for (const s of this.man.stations) {
+      const [az, el0] = VIEW[s.id], el = phone ? el0 + 6 : el0;
+      const box = new THREE.Box3(V(s.min), V(s.max));
+      this.pose[s.id] = fit(boxPoints(box), az, el, this.safe, FOV, this.aspect);
+      const ob = this.openBox(s.id);
+      this.closeup[s.id] = fit(boxPoints(ob), az * 1 + (s.id === 's02' ? -14 : 0), el, this.safe, FOV, this.aspect);
+    }
+    if (this.detail) this.setDetail(this.detail);
+    const lb = new THREE.Box3(V([8.6, 0.6, 3.1]), V([15.0, 1.4, 5.7]));
+    this.pose.loop = fit(boxPoints(lb), phone ? 90 : 0, phone ? 66 : 58, this.safe, FOV, this.aspect);
+  }
+  setDetail(d) { // the opened puller is framed from its real parts
+    this.detail = d; if (!this.pose) return;
+    const [az, el] = VIEW.s02;
+    this.closeup.s02 = fit(boxPoints(this.openBox('s02', d)), az - 14, this.phone ? el + 4 : el, this.safe, FOV, this.aspect);
+  }
+
+  blend(a, b, k, lift = 0) {
+    const az = lerp(a.az, b.az, k), el = lerp(a.el, b.el, k) + 10 * lift * Math.sin(Math.PI * k);
+    const pos = a.pos.clone().lerp(b.pos, k); pos.y += lift * Math.sin(Math.PI * k);
+    // going from one row to the other the straight line would cut through the camera's own target: swing outwards
+    return { pos, az, el };
+  }
+
+  // p: section number + fraction
+  at(p) {
+    const n = ORDER.length, i = Math.min(n - 1, Math.max(0, Math.floor(p))), t = Math.min(1, Math.max(0, p - i)), id = ORDER[i], next = ORDER[i + 1];
+    const out = { id, t, open: {}, item: { kind: 'none', pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 }, shuttle: null, film: ['#a9b4c4', 0], round: 0, card: 0, mask: 0 };
+    const go = span(t, 0.84, 1);
+    if (id === 'hero') {
+      const k = span(t, 0.38, 1);
+      out.pose = this.blend(this.pose.hero, this.pose.s01, k); out.hero = 1 - span(t, 0.12, 0.36);
+      out.shuttle = this.main.getPointAt(this.dock.s01); Object.assign(out.item, { kind: 'sand', pos: out.shuttle.clone() });
+    } else if (id === 'end') {
+      out.pose = this.blend(this.pose.s10, this.pose.end, span(t, 0, 0.55)); out.end = span(t, 0.45, 0.65);
+      const u = lerp(this.dock.s10, 1, 0.55);
+      out.shuttle = this.main.getPointAt(u); Object.assign(out.item, { kind: 'chip', pos: out.shuttle.clone() }); out.film = FILM.s10;
+    } else if (id === 'loop') {
+      const k = span(t, 0.0, 0.16), q = span(t, 0.84, 1);
+      out.pose = q > 0 ? this.blend(this.pose.loop, this.pose.s10, q) : this.blend(this.pose.s09, this.pose.loop, k);
+      // 10 more rounds: from station 9 through the link back to 4 and around
+      const x = smooth((t - 0.14) / 0.68), laps = ROUNDS - 1, u0 = this.dockLoop.s09, u = u0 + x * laps;
+      const pos = this.loop.getPointAt(((u % 1) + 1) % 1);
+      out.shuttle = q > 0 ? this.main.getPointAt(lerp(this.dock.s09, this.dock.s10, q)) : pos;
+      if (q > 0 && q < 1) out.shuttle.lerp(pos, 1 - Math.min(1, q * 12));
+      Object.assign(out.item, { kind: 'wafer', pos: out.shuttle.clone() });
+      out.round = Math.min(ROUNDS, 1 + Math.floor(x * laps + 1e-6)); out.card = Math.min(span(t, 0.08, 0.16), 1 - span(t, 0.82, 0.88));
+      const cyc = ['s04', 's05', 's06', 's07', 's08', 's09'], fi = ((u % 1) + 1) % 1; out.film = [this.mix(cyc, fi), 1];
+    } else {
+      const w = WORK[id], s = this.st[id];
+      const o = Math.min(span(t, 0.16, 0.34), 1 - span(t, 0.68, 0.84));
+      out.open[id] = o;
+      const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.12, 0.32), 1 - span(t, 0.68, 0.84));
+      const A = this.pose[id], B = this.closeup[id], C = this.pose[next];
+      out.pose = go > 0 ? this.blend(A, C, go, id === 's06' ? 1.6 : 0.25) : this.blend(A, B, near);
+      out.card = Math.min(span(t, -0.10, 0.03), 1 - span(t, 0.80, 0.88));
+      const dockP = this.main.getPointAt(this.dock[id]);
+      const nextDock = next === 'loop' ? this.dock.s09 : next === 'end' ? lerp(this.dock.s10, 1, 0.55) : this.dock[next];
+      out.shuttle = go > 0 ? this.main.getPointAt(lerp(this.dock[id], nextDock, go)) : dockP.clone();
+      const kindIn = w.from || 'wafer', kindOut = w.to || 'wafer', swap = !!w.to, stops = w.stops.map((k) => V(s.points[k]));
+      const flat = new THREE.Quaternion(), up = w.tilt ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2) : flat;
+      // t 0.34..0.44 in, 0.44..0.62 at work (shared by all stops), 0.62..0.70 out
+      const it = out.item, arc = (a, b, k, h) => a.clone().lerp(b, k).add(new THREE.Vector3(0, h * Math.sin(Math.PI * k), 0));
+      const a = span(t, 0.33, 0.43), z = span(t, 0.61, 0.69);
+      if (a < 1) { it.pos = arc(dockP, stops[0], a, 0.22); it.quat = flat.clone().slerp(up, a); it.kind = kindIn; if (swap && id !== 's10') it.scale = 1 - span(a, 0.8, 1); }
+      else if (z > 0) {
+        const last = stops[stops.length - 1];
+        it.pos = arc(last, dockP, z, 0.22); it.quat = (w.stops.length > 1 ? flat : up).clone().slerp(flat, z); it.kind = kindOut; if (swap && id !== 's10' && id !== 's03') it.scale = span(z, 0, 0.25);
+      } else {
+        const k = (t - 0.43) / 0.18, m = stops.length;
+        if (m === 1) {
+          it.pos = stops[0].clone(); it.quat = up.clone(); it.kind = kindIn;
+          if (w.inside) it.pos.add(V(w.inside).multiplyScalar(Math.sin(Math.PI * k)));
+          if (w.spin) it.quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), k * k * (3 - 2 * k) * w.spin * 2 * Math.PI);
+          if (id === 's06') { const st = Math.floor(k * 9); it.pos.add(new THREE.Vector3(0, 0, 0)); out.mask = st; }
+          if (swap) it.scale = 0;
+        } else {
+          const x = k * (m - 1) , j = Math.min(m - 2, Math.floor(x)), y = span(x - j, 0.3, 0.7);
+          it.pos = arc(stops[j], stops[j + 1], y, 0.26); it.quat = (j === 0 ? up : flat).clone().slerp(flat, y);
+          it.kind = swap ? (id === 's03' ? (y > 0.02 ? 'wafer' : 'none') : j + y > 1.5 ? 'chip' : 'wafer') : 'wafer';
+        }
+      }
+      it.pos ||= dockP.clone();
+      const fa = FILM[ORDER[i - 1]] || FILM.s03, fb = FILM[id] || FILM.s03, fk = span(t, 0.45, 0.60);
+      out.film = ['#' + new THREE.Color(fa[0]).lerp(new THREE.Color(fb[0]), fk).getHexString(), lerp(fa[1], fb[1], fk)];
+      if (go > 0) it.pos = out.shuttle.clone();
+    }
+    return out;
+  }
+  mix(c, f) { const x = f * c.length, j = Math.floor(x); return '#' + new THREE.Color(FILM[c[j % c.length]][0]).lerp(new THREE.Color(FILM[c[(j + 1) % c.length]][0]), x - j).getHexString(); }
+}
