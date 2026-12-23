@@ -1,6 +1,6 @@
 // Everything on screen is a pure function of the scroll position, so scrolling back reverses it exactly.
 import * as THREE from 'three';
-import { fit, boxPoints } from './fit.js';
+import { fit, boxPoints, eye } from './fit.js';
 import { MoverTable, smooth } from './assembly.js';
 import { FILM, ROUNDS } from './content.js';
 
@@ -56,14 +56,14 @@ export class Journey {
     return box;
   }
 
-  layout(w, h, cardRect) {
+  layout(w, h, cardRect, hero) {
     const phone = w < 760; this.phone = phone; this.aspect = w / h;
     const hdr = 1 - 2 * ((phone ? 58 : 64) / h);
     this.safe = phone ? { x0: -0.92, x1: 0.92, y0: 1 - 2 * (cardRect.top - 10) / h, y1: hdr } : { x0: -1 + 2 * (cardRect.right + 24) / w, x1: 0.95, y0: -0.90, y1: hdr };
-    const full = phone ? { x0: -0.93, x1: 0.93, y0: -0.80, y1: 0.62 } : { x0: -0.95, x1: 0.95, y0: -0.88, y1: 0.50 };
+    const full = phone ? { x0: -0.93, x1: 0.93, y0: 1 - 2 * (hero.bottom - 12) / h, y1: 1 - 2 * (hero.top + 44) / h } : { x0: -0.95, x1: 0.95, y0: -0.88, y1: 1 - 2 * (hero.top + 34) / h };
     const hall = new THREE.Box3(V([0, 0, 0]), V([this.man.hall[0], 2.3, this.man.hall[1]])), hp = boxPoints(hall);
     this.pose = { hero: fit(hp, phone ? 90 : 0, phone ? 60 : 50, full, FOV, this.aspect) };
-    this.pose.end = fit(hp, phone ? 90 : 0, phone ? 62 : 52, phone ? this.safe : { x0: -0.94, x1: 0.94, y0: -0.86, y1: hdr }, FOV, this.aspect);
+    this.pose.end = fit(hp, phone ? 90 : 0, phone ? 62 : 52, this.safe, FOV, this.aspect);
     this.closeup = {};
     for (const s of this.man.stations) {
       const [az, el0] = VIEW[s.id], el = phone ? el0 + 6 : el0;
@@ -83,10 +83,8 @@ export class Journey {
   }
 
   blend(a, b, k, lift = 0) {
-    const az = lerp(a.az, b.az, k), el = lerp(a.el, b.el, k) + 10 * lift * Math.sin(Math.PI * k);
-    const pos = a.pos.clone().lerp(b.pos, k); pos.y += lift * Math.sin(Math.PI * k);
-    // going from one row to the other the straight line would cut through the camera's own target: swing outwards
-    return { pos, az, el };
+    const bump = lift * Math.sin(Math.PI * k), v = { az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k) + 8 * bump, dist: Math.exp(lerp(Math.log(a.dist), Math.log(b.dist), k)) * (1 + 0.18 * bump), target: a.target.clone().lerp(b.target, k) };
+    v.pos = eye(v); return v;
   }
 
   // p: section number + fraction
@@ -99,7 +97,7 @@ export class Journey {
       out.pose = this.blend(this.pose.hero, this.pose.s01, k); out.hero = 1 - span(t, 0.12, 0.36);
       out.shuttle = this.main.getPointAt(this.dock.s01); Object.assign(out.item, { kind: 'sand', pos: out.shuttle.clone() });
     } else if (id === 'end') {
-      out.pose = this.blend(this.pose.s10, this.pose.end, span(t, 0, 0.55)); out.end = span(t, 0.45, 0.65);
+      out.pose = this.blend(this.pose.s10, this.pose.end, span(t, 0, 0.55), 0.6); out.end = span(t, 0.45, 0.65);
       const u = lerp(this.dock.s10, 1, 0.55);
       out.shuttle = this.main.getPointAt(u); Object.assign(out.item, { kind: 'chip', pos: out.shuttle.clone() }); out.film = FILM.s10;
     } else if (id === 'loop') {
@@ -119,7 +117,7 @@ export class Journey {
       out.open[id] = o;
       const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.12, 0.32), 1 - span(t, 0.68, 0.84));
       const A = this.pose[id], B = this.closeup[id], C = this.pose[next];
-      out.pose = go > 0 ? this.blend(A, C, go, id === 's06' ? 1.6 : 0.25) : this.blend(A, B, near);
+      out.pose = go > 0 ? this.blend(A, C, go, Math.abs(C.az - A.az) > 60 ? 1 : 0.25) : this.blend(A, B, near);
       out.card = Math.min(span(t, -0.10, 0.03), 1 - span(t, 0.80, 0.88));
       const dockP = this.main.getPointAt(this.dock[id]);
       const nextDock = next === 'loop' ? this.dock.s09 : next === 'end' ? lerp(this.dock.s10, 1, 0.55) : this.dock[next];

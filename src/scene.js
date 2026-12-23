@@ -5,6 +5,7 @@ import { surface, shared, studio } from './surface.js';
 import { Journey, ORDER, FOV } from './journey.js';
 import { ROUNDS } from './content.js';
 import { Station2 } from './station2.js';
+import { stationPixels, partPositions, openedFrame } from './probe.js';
 
 const isClear = (m) => man.materials[m].alpha < 1;
 
@@ -78,7 +79,8 @@ export class Scene {
     let top = h, right = 0;
     for (const [id, c] of Object.entries(this.page.cards)) if (c && id !== 'end') { top = Math.min(top, h - c.offsetHeight); right = Math.max(right, c.offsetLeft + c.offsetWidth); }
     this.size = [w, h];
-    this.journey.layout(w, h, { top, right });
+    const h1 = document.querySelector('.hero h1'), lead = document.querySelector('.hero .lead');
+    this.journey.layout(w, h, { top, right }, { top: h1.offsetTop + h1.offsetHeight, bottom: lead.offsetTop });
     this.read(); this.dirty = true;
   }
 
@@ -97,7 +99,7 @@ export class Scene {
     requestAnimationFrame((t) => this.tick(t));
     const dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
     const d = this.target - this.p;
-    if (Math.abs(d) > 1e-4) { this.p += Math.abs(d) > 2.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? d : d * (1 - Math.exp(-dt * 9)); this.dirty = true; }
+    if (Math.abs(d) > 1e-4) { this.p += this.instant || Math.abs(d) > 2.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? d : d * (1 - Math.exp(-dt * 9)); this.dirty = true; }
     else if (this.p !== this.target) { this.p = this.target; this.dirty = true; }
     const visible = scrollY < document.getElementById('mood').offsetTop;
     if (this.dirty && visible) { this.dirty = false; this.render(); this.frames.push(now); if (this.frames.length > 240) this.frames.shift(); }
@@ -123,6 +125,11 @@ export class Scene {
     this.stats = { triangles: r.info.render.triangles, calls: r.info.render.calls, geometries: r.info.memory.geometries, textures: r.info.memory.textures };
     this.overlay(st);
   }
+
+  // measurements for tools/accept.mjs
+  stationPixels() { return stationPixels(this); }
+  partPositions() { return partPositions(this); }
+  openedFrame(id) { return openedFrame(this, id); }
 
   overlay(st) {
     const P = this.page, [w, h] = this.size;

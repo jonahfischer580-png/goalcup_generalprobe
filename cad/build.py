@@ -209,7 +209,7 @@ def bake(meshes, occluders, size, name, rays, suns, skip=()):
     # noise filter inside each part, then grow into the padding
     w = mask.astype(np.float32)
     for _ in range(1):
-        num, den = ndimage.gaussian_filter(L * w, 0.8), ndimage.gaussian_filter(w, 0.8)
+        num, den = ndimage.gaussian_filter(L * w, 1.1), ndimage.gaussian_filter(w, 1.1)
         L = np.where(mask, num / den.clip(1e-4), 0)
     idx = ndimage.distance_transform_edt(~mask, return_distances=False, return_indices=True)
     L = L[idx[0], idx[1]]
@@ -306,7 +306,7 @@ def hall():
     unwrap(allm, size, 2); unwrap(floor, size, 2)
     solid = [m for m in allm + floor if not m["ghost"] and m["mat"] not in lib.TRANSPARENT]
     closed = [m for m in allm + floor if m["mat"] not in lib.TRANSPARENT and lib.MATERIALS[m["mat"]][4] < 0.85]
-    r, q = (16, 6) if FAST else (100, 24)
+    r, q = (16, 6) if FAST else (256, 32)
     bake(allm, solid, size, "hall_light", r, q)
     bake(floor, closed, size, "floor_light", r, q)
     for m in allm + floor + item:

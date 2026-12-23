@@ -103,26 +103,28 @@ def s08():
     s.add("accel_column", group(*[ring(150, 74, 22, -265 + i * 66, 590, z, "x") for i in range(7)]), "ceramic", tess=1.4)
     s.add("column_rods", group(*[cy(12, 480, -280, 590 + 118 * math.cos(a), z + 118 * math.sin(a), "x") for a in (0.8, 2.35, 3.9, 5.5)]), "orange")
     s.add("focus_scan", group(bx(200, 340, 340, 310, 590, z - 170, 26), bx(200, 300, 300, 540, 590, z - 150, 26)), "panel")
-    s.add("beam_pipe", group(cy(64, 1150, -300, 590, z, "x")), "steel", ghost=True)
+    s.add("beam_pipe", group(cy(64, 60, -330, 590, z, "x"), cy(64, 440, 205, 590, z, "x")), "steel", ghost=True)
     s.add("ion_beam", group(arc(408, 432, z - 7, 14), cy(9, 230, -880, -60, z, "y"), cy(9, 1290, -460, 590, z, "x")), "beam", ghost=True)
     s.add("cryo_pumps", group(*[group(cy(105, 330, x, 590, z - 510, c=8), cy(130, 24, x, 590, z - 185, c=4)) for x in (425,)], cy(130, 420, 960, 800, 260, c=10)), "darksteel")
     # end station
     ex, ey = 960, 480
     body = bx(620, 900, 760, ex, ey, 680, 16).cut(cq.Workplane().box(520, 800, 900, centered=(True, True, False)).translate((ex, ey, 740)))
     body = body.cut(cq.Workplane().circle(80).extrude(200).rotate((0, 0, 0), (0, 1, 0), 90).translate((ex - 400, 590, z)))
+    body = body.cut(cq.Workplane().box(400, 200, 500, centered=(True, True, False)).translate((ex, ey - 450, 930)))
     s.add("end_station", group(body, bx(560, 820, 570, ex, ey, 110, 10)), "alu")
     s.add("end_lid", group(bx(620, 900, 50, ex, ey, 1440, 10), *[bx(40, 120, 40, ex + q * 200, ey, 1490, 8) for q in (-1, 1)]), "panel", "lid", ghost=True)
     s.add("end_window", cy(110, 60, ex, ey, 1450, c=5), "amber", "lid", ghost=True)
     s.add("tilt_chuck", group(cy(96, 26, ex + 105, 590, z, "x", c=4), cy(36, 120, ex + 125, 590, z, "x")), "ceramic")
-    s.add("load_lock", group(bx(360, 300, 230, ex, -110, 930, 14), bx(330, 280, 820, ex, -110, 110, 10)), "panel")
+    s.add("load_lock", group(bx(360, 300, 150, ex, -120, 780, 14), bx(330, 280, 670, ex, -120, 110, 10)), "panel")
     # rapid anneal on the aisle side
     s.add("anneal_table", cabinet(880, 620, 880, 0, -660, 0, cols=2, vents=3), "panel")
-    s.add("anneal_oven", group(bx(560, 460, 270, 0, -640, 890, 12).cut(cq.Workplane().box(400, 460, 90).translate((0, -760, 1025)))), "panel2")
-    s.add("anneal_lamps", group(*[cy(7, 390, -195, -820 + i * 44, q, "x") for i in range(8) for q in (1063, 988)]), "hot")
+    s.add("anneal_oven", group(bx(560, 460, 270, 0, -640, 890, 12).cut(cq.Workplane().box(400, 460, 90).translate((0, -760, 1025))).cut(cq.Workplane().box(430, 380, 200, centered=(True, True, False)).translate((0, -640, 880)))), "panel2", "oven", ghost=True)
+    s.add("anneal_lamps", group(*[cy(7, 390, -195, -820 + i * 44, q, "x") for i in range(8) for q in (980,)]), "hot")
     s.add("gas_cabinet", group(cabinet(640, 480, 1830, -960, -700, 0, cols=1, vents=4)), "yellow")
     s.move("lid", slide=(0, 0, 420))
+    s.move("oven", slide=(0, 0, 330), t=(0.15, 0.9))
     s.point("work", (ex + 101, 590, z))
-    s.point("anneal", (0, -700, 1020))
+    s.point("anneal", (0, -640, 1010))
     s.point("dock", (ex, -1200, 960))
     return s
 

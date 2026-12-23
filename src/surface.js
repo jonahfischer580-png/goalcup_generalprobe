@@ -55,6 +55,11 @@ export function surface({ light, movers, transparent = false, lit = true }) {
         diffuseColor.rgb = vCol.rgb;
         if (fin == 1.0) diffuseColor.rgb *= 1.0 + streak * 0.20;
         if (fin == 2.0) diffuseColor.rgb *= 0.985 + 0.03 * texture2D(tStreak, vLP.xy * 9.0 + vLP.z * 7.0).g;
+        if (fin == 5.0) { // raised-floor tiles, 0.6 m
+          vec2 f = abs(fract(vLP.xz / 0.6 + 0.5) - 0.5) * 0.6, w = fwidth(vLP.xz) * 0.75 + 0.002;
+          float seam = 1.0 - min(smoothstep(vec2(0.001), w, f).x, smoothstep(vec2(0.001), w, f).y);
+          diffuseColor.rgb *= 1.0 - 0.32 * seam * min(1.0, 0.004 / max(w.x, w.y) + 0.35) * step(0.7, al.y);
+        }
         float wGrid = 0.0;
         if (fin == 4.0) {
           vec2 c = vLP.xz / 0.0115; vec2 g = abs(fract(c) - 0.5); vec2 id = floor(c) + 0.5;
@@ -77,7 +82,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
         }
         if (fin == 4.0) normal = normalize(normal + (viewMatrix * vec4(dFdx(wGrid) + 0.02 * sin(floor(vLP.x / 0.0115)), 0.0, 0.02 * sin(floor(vLP.z / 0.0115) * 2.0), 0.0)).xyz * uPattern);`)
       .replace('#include <emissivemap_fragment>', `
-        totalEmissiveRadiance = vCol.rgb * vCol.a * 0.95 * uGlow;
+        totalEmissiveRadiance = vCol.rgb * vCol.a * uGlow * (0.55 + 0.75 * pow(abs(dot(normal, normalize(vViewPosition))), 1.5));
         if (fin == 3.0) { // operator screen: a few honest lines, no text
           vec2 s = vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y) * 34.0;
           float ln = step(0.45, fract(s.y)) * step(fract(sin(floor(s.y) * 12.9) * 43758.5) * 0.8 + 0.2, 1.0 - 0.0 * s.x);

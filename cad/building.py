@@ -31,7 +31,7 @@ def building():
     for sid, (x, w, d, row) in PLACE.items():
         n = str(int(sid[1:]))
         t = cq.Workplane().text(n, 520, 2.5, fontPath=FONT, halign="center", valign="center")
-        nums.append(t.translate((x * 1000 - w * 500 + 260 if row == "back" else x * 1000 - w * 500 + 260, -3800 if row == "back" else -5010, 0)))
+        nums.append(t.translate((x * 1000 - w * 500 + 260 if row == "back" else x * 1000 - w * 500 + 260, -3800 if row == "back" else -4800, 0)))
     s.add("numbers", group(*nums), "ink", tess=9.0)
     # arrows showing the flow
     def arrow(x, y, a):

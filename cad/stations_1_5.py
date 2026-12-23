@@ -161,7 +161,7 @@ def s04():
     s.add("boat_wafers", group(*[wafer(75, -900 + i * 40, -190, tubes[1] + 60, 2.2, "x") for i in range(15)]), "silicon")
     # load station with clean air
     s.add("load_base", cabinet(620, 1150, 760, 760, 0, 0, vents=3), "panel")
-    s.add("load_posts", group(*[bx(50, 50, 1010, 760 + dx, dy, 760, 4) for dx in (-280, 280) for dy in (-540, 540)], bx(560, 40, 1010, 760, 540, 760, 6)), "graphite")
+    s.add("load_posts", group(*[bx(50, 50, 1010, 760 + dx, dy, 760, 4) for dx in (-280, 280) for dy in (-540, 540)], bx(560, 40, 1010, 760, 540, 760, 6)), "panel2")
     s.add("air_filter", group(bx(620, 1150, 230, 760, 0, 1770, 10)), "panel")
     s.add("paddle_rail", group(bx(90, 90, 900, 940, 180, 780, 6), bx(560, 60, 40, 740, 100, 900, 5)), "darksteel")
     s.add("paddle", group(cy(14, 520, 440, -190, tubes[0] + 20, "x"), bx(120, 330, 60, 930, -40, tubes[0] - 6, 8)), "ceramic")
