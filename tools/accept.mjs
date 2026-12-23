@@ -64,6 +64,12 @@ async function run(name, mode) {
     return { n: r.length, inside: r.every((q) => q.left >= 0 && q.right <= innerWidth && q.top >= 0 && q.bottom <= innerHeight), title: r.some((q) => q.left < t.right && q.right > t.left && q.top < t.bottom && q.bottom > t.top) }; });
   check(tags.n === 10 && tags.inside && !tags.title, 'all 10 labels on screen and clear of the title');
 
+  // the journey itself, in steps of a thousandth of a section: nothing that can be seen may jump. Speeds are per 100 px of scrolling (one notch of a wheel)
+  const jump = await pg.evaluate(() => { const J = window.__stm.journey, secs = [...document.querySelectorAll('.sec')].map((e) => e.offsetHeight / 1000), top = { wafer: [0, 0], camera: [0, 0], turn: [0, 0] }; let a = null;
+    for (let i = 0; i < 13000; i++) { const o = J.at(i / 1000), k = 100 / secs[Math.floor(i / 1000)], put = (n, v) => { if (v * k > top[n][0]) top[n] = [v * k, i / 1000]; };
+      if (a) { if (Math.max(o.item.scale, a.item.scale) >= 0.02) put('wafer', o.item.pos.distanceTo(a.item.pos)); put('camera', o.pose.pos.distanceTo(a.pose.pos)); put('turn', Math.abs(o.pose.az - a.pose.az)); } a = o; } return top; });
+  check(jump.wafer[0] < 10 && jump.camera[0] < 8 && jump.turn[0] < 35, 'wafer and camera move without jumps', Object.entries(jump).map(([n, [v, at]]) => `${n} ${v.toFixed(1)} at ${at}`).join(', ') + ' (m, m, degrees per 100 px of scrolling)');
+
   // scroll through everything and back
   const start = await pg.evaluate(() => window.__stm.partPositions()), startPose = await pg.evaluate(() => window.__stm.camera.position.toArray());
   let worst = { tri: 0, calls: 0, at: 0 }, near = null, mid = {};

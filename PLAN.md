@@ -58,3 +58,12 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | 3 | Phone sideways: picture tiny and controls out of view in mooD | picture fills the height, thumbs left and right of it |
 | 4 | Large monitor: small type in a huge picture | larger type, card and plates from 1800 px |
 | 5 | Header height was a fixed number in the camera maths | measured from the page |
+
+**Pass 4** (the movement itself, measured in 13,000 small steps)
+| # | Weak point | Fix |
+|---|---|---|
+| 1 | Camera snapped back and repeated its move at the start of the loop and of the end view | one move per border, running from one section into the next |
+| 2 | Half turn from station 6 to 7 took half a screen of scrolling, about 56 degrees per wheel notch | longer sections and longer moves, at most 29 degrees |
+| 3 | Zoom out at the end was hurried | runs over 1.7 screens |
+| 4 | Text cards popped in at 77 % | fade from zero |
+| 5 | A rounding error could stop the picture just when the wafer arrived at a station with two stops | clamped; `accept` now walks the whole journey and fails on any jump |

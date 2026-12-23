@@ -1,8 +1,8 @@
 // Everything on screen is a pure function of the scroll position, so scrolling back reverses it exactly.
+import { FILM, ROUNDS, ORDER, HEIGHT } from './content.js';
 import * as THREE from 'three';
 import { fit, boxPoints, eye } from './fit.js';
 import { MoverTable, smooth } from './assembly.js';
-import { FILM, ROUNDS } from './content.js';
 
 const V = (a) => new THREE.Vector3(...a), lerp = THREE.MathUtils.lerp, span = (t, a, b) => smooth((t - a) / (b - a));
 export const FOV = 28;
@@ -19,7 +19,9 @@ const WORK = {
   s05: { stops: ['work'], spin: 6 }, s06: { stops: ['work'] }, s07: { stops: ['develop', 'work'] }, s08: { stops: ['work', 'anneal'], tilt: -1 },
   s09: { stops: ['work', 'polish'] }, s10: { stops: ['probe', 'work', 'bond', 'press'], from: 'wafer', to: 'chip' },
 };
-export const ORDER = ['hero', 's01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 'loop', 's10', 'end'];
+export { ORDER };
+// a camera move starts late in one section and ends early in the next
+const LEAVE = { hero: 0.38 }, ARRIVE = { loop: 0.14, end: 0.5 }, leave = (id) => LEAVE[id] ?? 0.84, arrive = (id) => ARRIVE[id] ?? 0.10;
 
 export class Journey {
   constructor(man) {
@@ -87,22 +89,28 @@ export class Journey {
     v.pos = eye(v); return v;
   }
 
+  // camera between section i and the next; x: 1 at the border, below in this section, above in the next
+  move(i, x) {
+    const a = ORDER[i], b = ORDER[i + 1], A = this.pose[a], B = this.pose[b], r = HEIGHT[b] / HEIGHT[a];
+    const lift = a === 'hero' || a === 's09' || a === 'loop' ? 0 : b === 'end' ? 0.6 : Math.abs(B.az - A.az) > 60 ? 1 : 0.25;
+    return this.blend(A, B, span(x > 1 ? 1 + (x - 1) * r : x, leave(a), 1 + arrive(b) * r), lift);
+  }
+
   // p: section number + fraction
   at(p) {
     const n = ORDER.length, i = Math.min(n - 1, Math.max(0, Math.floor(p))), t = Math.min(1, Math.max(0, p - i)), id = ORDER[i], next = ORDER[i + 1];
     const out = { id, t, open: {}, item: { kind: 'none', pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 }, shuttle: null, film: ['#a9b4c4', 0], round: 0, card: 0, mask: 0 };
     const go = span(t, 0.84, 1);
     if (id === 'hero') {
-      const k = span(t, 0.38, 1);
-      out.pose = this.blend(this.pose.hero, this.pose.s01, k); out.hero = 1 - span(t, 0.12, 0.36);
+      out.pose = this.pose.hero; out.hero = 1 - span(t, 0.12, 0.36);
       out.shuttle = this.main.getPointAt(this.dock.s01); Object.assign(out.item, { kind: 'sand', pos: out.shuttle.clone() });
     } else if (id === 'end') {
-      out.pose = this.blend(this.pose.s10, this.pose.end, span(t, 0, 0.55), 0.6); out.end = span(t, 0.45, 0.65);
+      out.pose = this.pose.end; out.end = span(t, 0.45, 0.65);
       const u = lerp(this.dock.s10, 1, 0.55);
       out.shuttle = this.main.getPointAt(u); Object.assign(out.item, { kind: 'chip', pos: out.shuttle.clone() }); out.film = FILM.s10;
     } else if (id === 'loop') {
-      const k = span(t, 0.0, 0.16), q = span(t, 0.84, 1);
-      out.pose = q > 0 ? this.blend(this.pose.loop, this.pose.s10, q) : this.blend(this.pose.s09, this.pose.loop, k);
+      const q = span(t, 0.84, 1);
+      out.pose = this.pose.loop;
       // 10 more rounds: from station 9 through the link back to 4 and around
       const x = smooth((t - 0.14) / 0.68), laps = ROUNDS - 1, u0 = this.dockLoop.s09, u = u0 + x * laps;
       const pos = this.loop.getPointAt(((u % 1) + 1) % 1);
@@ -117,9 +125,9 @@ export class Journey {
       if (id === 's02') { out.grow = span(t, 0.41, 0.62); out.lift = span(t, 0.625, 0.69); out.gone = t > 0.72; }
       out.open[id] = o;
       const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.71, 0.84));
-      const A = this.pose[id], B = this.closeup[id], C = this.pose[next];
-      out.pose = go > 0 ? this.blend(A, C, go, Math.abs(C.az - A.az) > 60 ? 1 : 0.25) : this.blend(A, B, near);
-      out.card = Math.min(span(t, -0.10, 0.03), 1 - span(t, 0.80, 0.88));
+      const A = this.pose[id], B = this.closeup[id];
+      out.pose = this.blend(A, B, near);
+      out.card = Math.min(span(t, 0.01, 0.10), 1 - span(t, 0.80, 0.88));
       const dockP = this.main.getPointAt(this.dock[id]);
       const nextDock = next === 'loop' ? this.dock.s09 : next === 'end' ? lerp(this.dock.s10, 1, 0.55) : this.dock[next];
       out.shuttle = go > 0 ? this.main.getPointAt(lerp(this.dock[id], nextDock, go)) : dockP.clone();
@@ -133,7 +141,7 @@ export class Journey {
         const last = s2 ? V(s.points.exit) : stops[stops.length - 1];
         it.pos = arc(last, dockP, z, 0.22); it.quat = (w.stops.length > 1 ? flat : up).clone().slerp(flat, z); it.kind = kindOut; if (swap && id !== 's10' && id !== 's03') it.scale = span(z, 0, 0.25);
       } else {
-        const k = (t - t0) / (t1 - t0), m = stops.length;
+        const k = Math.min(1, Math.max(0, (t - t0) / (t1 - t0))), m = stops.length;
         if (m === 1) {
           it.pos = stops[0].clone(); it.quat = up.clone(); it.kind = kindIn;
           if (w.inside) it.pos.add(V(w.inside).multiplyScalar(Math.sin(Math.PI * k)));
@@ -151,6 +159,8 @@ export class Journey {
       out.film = ['#' + new THREE.Color(fa[0]).lerp(new THREE.Color(fb[0]), fk).getHexString(), lerp(fa[1], fb[1], fk)];
       if (go > 0) it.pos = out.shuttle.clone();
     }
+    if (next && t > leave(id)) out.pose = this.move(i, t); else if (i && t < arrive(id)) out.pose = this.move(i - 1, 1 + t);
+    out.pose.pos ||= eye(out.pose);
     return out;
   }
   mix(c, f) { const x = f * c.length, j = Math.floor(x); return '#' + new THREE.Color(FILM[c[j % c.length]][0]).lerp(new THREE.Color(FILM[c[(j + 1) % c.length]][0]), x - j).getHexString(); }

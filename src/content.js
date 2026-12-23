@@ -14,3 +14,7 @@ export const LOOP = { id: 'loop', name: 'Round and round', text: ['Back to stati
 export const ROUNDS = 11;
 // surface colour of our wafer after each station (thin films show interference colours)
 export const FILM = { s03: ['#a9b4c4', 0], s04: ['#4f74c8', 0], s05: ['#c08a4a', 0], s06: ['#c08a4a', 0.35], s07: ['#7a5cc0', 0.8], s08: ['#5c7fb0', 0.9], s09: ['#d79a62', 1], s10: ['#c9a27a', 1] };
+
+// order of the sections on the page, and their heights in vh
+export const ORDER = ['hero', 's01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 'loop', 's10', 'end'];
+export const HEIGHT = { hero: 220, s01: 280, s02: 460, s03: 280, s04: 280, s05: 280, s06: 380, s07: 340, s08: 280, s09: 360, loop: 460, s10: 380, end: 220 }; // section heights in vh
