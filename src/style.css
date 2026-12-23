@@ -15,11 +15,12 @@ a { color: inherit; }
 #stage { position: sticky; top: 0; height: 100vh; overflow: hidden; }
 #view { display: block; width: 100%; height: 100%; }
 #load { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); color: var(--soft); transition: opacity .5s; }
-#load.done { opacity: 0; }
+#load.done { visibility: hidden; }
 #tags span { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 14px; font-weight: 560; padding: 3px 9px 3px 3px; border-radius: 4px; background: #fffd; will-change: transform; }
 #tags b { min-width: 24px; height: 24px; display: grid; place-items: center; border-radius: 3px; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; }
 #sections { position: relative; margin-top: -100vh; pointer-events: none; }
 .sec { position: relative; }
+.run { height: 100%; }
 .pin { position: sticky; top: 0; height: 100vh; }
 .hero h1 { position: absolute; left: 28px; top: 84px; font-size: clamp(46px, 7.6vw, 124px); line-height: .92; font-weight: 800; font-stretch: 118%; letter-spacing: -.035em; }
 .hero .lead { position: absolute; right: 28px; top: 88px; width: 300px; font-size: 18px; line-height: 1.42; }
@@ -52,6 +53,9 @@ kbd { display: inline-block; min-width: 26px; padding: 1px 7px; margin: 0 2px 0 
 #pad { display: none; }
 .facts { width: 100%; margin-top: 44px; padding-top: 18px; border-top: 2px solid #566065; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px 40px; }
 .facts dt { color: #a9b3b6; font-size: 15px; } .facts dd { font-size: 21px; font-weight: 640; line-height: 1.3; margin-top: 4px; font-variant-numeric: tabular-nums; } .facts .sub { font-size: 15px; font-weight: 400; color: #c3cbce; }
+.sec:not(.hero, .end) .run { position: absolute; inset: 0 0 -100vh; height: auto; } /* the card stays put until the section is over, the page fades it by scroll position */
+.no3d #stage { display: none; } .no3d #sections { margin-top: 0; } .no3d .sec { height: auto !important; } .no3d .sec .run { position: static; height: auto; } .no3d .pin { position: static; height: auto; padding: 24px 28px; }
+.no3d .sec .card, .no3d .hero :is(h1, .lead) { position: static; width: auto; max-width: 640px; opacity: 1; padding: 0; background: none; border: 0; } .no3d .hero { padding-top: 60px; } .no3d .cue { display: none; }
 @media (pointer: coarse) {
   .keys { display: none; }
   #pad { width: 100%; max-width: 620px; margin-top: 18px; display: flex; justify-content: space-between; align-items: center; user-select: none; -webkit-user-select: none; }
@@ -74,7 +78,7 @@ kbd { display: inline-block; min-width: 26px; padding: 1px 7px; margin: 0 2px 0 
   .card h2 { font-size: 22px; margin: 0 0 8px; min-height: 40px; display: flex; align-items: center; }
   .card p { clear: both; font-size: 15.5px; line-height: 1.42; } .card p + p { margin-top: 6px; }
   .card dl { display: none; }
-  #tags span { padding: 2px; font-size: 0; gap: 0; } #tags b { min-width: 26px; height: 26px; font-size: 15px; }
+  #tags span { padding: 2px; font-size: 0; gap: 0; } #tags b { min-width: 24px; height: 24px; font-size: 14px; }
   #mood { padding: 22vh 16px 40px; } .say { grid-template-columns: 1fr; gap: 10px; margin-bottom: 20px; } .facts { grid-template-columns: 1fr; gap: 16px; margin-top: 28px; }
   .dark #bar { background: #14191be8; }
   .monitor { padding: 12px 12px 0; } .glass { box-shadow: 0 0 0 4px #15191b, 0 0 0 5px #596164; border-radius: 6px; }

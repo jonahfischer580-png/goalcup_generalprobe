@@ -74,7 +74,7 @@ export class Scene {
     // soft contact shadow of the whole plinth on the page background
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { half_: { value: new THREE.Vector2(man.hall[0] / 2, man.hall[1] / 2) } },
       vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec2 q; uniform vec2 half_; void main(){ vec2 d=abs(q-vec2(.35,-.25))-half_; float o=length(max(d,0.)); float a=.34*exp(-o*1.5)*smoothstep(3.6,1.,o); gl_FragColor=vec4(.10,.13,.15,a); }' }));
+      fragmentShader: 'varying vec2 q; uniform vec2 half_; void main(){ vec2 d=abs(q-vec2(.35,-.25))-half_; float o=length(max(d,0.)); float a=.22*exp(-o*1.9)*smoothstep(3.2,.4,o); gl_FragColor=vec4(.10,.13,.15,a); }' }));
     sh.rotation.x = -Math.PI / 2; sh.position.set(man.hall[0] / 2, -0.17, man.hall[1] / 2); sh.renderOrder = -1; g.add(sh);
   }
 
@@ -149,7 +149,7 @@ export class Scene {
       const e = P.tags[i], front = s.placement[2] === 180;
       e.style.opacity = show; e.style.visibility = show > 0.01 ? 'visible' : 'hidden';
       if (show <= 0.01) return;
-      if (this.journey.phone) v.set((s.min[0] + s.max[0]) / 2, s.max[1] * 0.6, s.placement[1]); else v.set((s.min[0] + s.max[0]) / 2, front ? 0.1 : Math.min(s.max[1], 3), front ? s.max[2] + 0.45 : s.min[2]);
+      if (this.journey.phone) v.set((s.min[0] + s.max[0]) / 2, 0, front ? man.hall[1] - 0.42 : 0.42); else v.set((s.min[0] + s.max[0]) / 2, front ? 0.1 : Math.min(s.max[1], 3), front ? s.max[2] + 0.45 : s.min[2]);
       v.project(this.camera);
       e.style.transform = `translate(${((v.x + 1) / 2) * w}px, ${((1 - v.y) / 2) * h}px) translate(-50%, ${front || this.journey.phone ? '-50%' : '-100%'})`;
     });

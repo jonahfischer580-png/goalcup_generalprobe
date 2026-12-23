@@ -37,3 +37,15 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | 4 | Station 6: the wafer rail ran right across the wafer | camera higher, wafer and rail apart |
 | 5 | Station 8: a tall grey lock hid the chamber, beam hardly visible | lock lowered, chamber opening larger, beam thicker and up to the wafer |
 | 6 | mooD: red flash and lose screen unreadable, first view was a dark wall | weaker red, darkened background, start in front of the yellow window |
+
+**Pass 2** (same views again, looking at what the wafer does and at transitions)
+| # | Weak point | Fix |
+|---|---|---|
+| 1 | The wafer was nearly always in flight, hardly ever seen being worked on | 60 % more time at the work points, longer rests at each one |
+| 2 | Station 8 did not show what its text says; wafer edge-on and hidden | view along the beam, lid with side wall and oven fold open, wafer turned to the camera, low gas cabinet |
+| 3 | Number plates on the phone covered the machines | plates sit on the outer edges of the hall |
+| 4 | Heater and coils were one flat orange | glow depends on the viewing angle and fades to dark red at the ends |
+| 5 | Text cards slid under the page header while fading | cards stand still until they are gone |
+| 6 | Hard dark patch on the ground beside the hall (station 6) | softer, lighter shadow |
+| 7 | Polished wafer hidden behind the saw at station 3 | polishing point moved to the visible side of the pad |
+

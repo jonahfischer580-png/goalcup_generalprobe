@@ -135,7 +135,7 @@ def s03():
     s.move("feed", slide=(0, 0, -118), t=(0.35, 1.0))
     s.move("head", turn=((0, 0, 1), -38), pivot=(P + 330, 60, 0), t=(0.1, 0.7))
     s.point("work", (X, -345, 1335))
-    s.point("polish", (P - 190, 60, 940))
+    s.point("polish", (P + 10, -120, 940))
     s.point("dock", (X, -1160, 960))
     return s
 

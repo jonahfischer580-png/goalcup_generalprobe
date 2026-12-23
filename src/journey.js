@@ -10,13 +10,13 @@ export const FOV = 28;
 // viewing angles: [azimuth, elevation] desktop / phone. Front-row machines are seen from the aisle side (azimuth near 180).
 const VIEW = {
   s01: [-14, 24], s02: [24, 14], s03: [-20, 27], s04: [20, 22], s05: [-16, 28], s06: [14, 33],
-  s07: [164, 34], s08: [196, 38], s09: [162, 34], s10: [150, 36],
+  s07: [164, 34], s08: [134, 40], s09: [162, 34], s10: [150, 36],
 };
 // what the wafer does inside each station: points visited, and the shape in which it leaves
 const WORK = {
   s01: { stops: ['work'], from: 'sand', to: 'chunks' }, s02: { stops: ['work'], from: 'chunks', to: 'crystal' },
   s03: { stops: ['work', 'polish'], from: 'crystal', to: 'wafer' }, s04: { stops: ['work'], tilt: 1, inside: [-0.62, 0, 0] },
-  s05: { stops: ['work'], spin: 6 }, s06: { stops: ['work'] }, s07: { stops: ['develop', 'work'] }, s08: { stops: ['work', 'anneal'], tilt: 1 },
+  s05: { stops: ['work'], spin: 6 }, s06: { stops: ['work'] }, s07: { stops: ['develop', 'work'] }, s08: { stops: ['work', 'anneal'], tilt: -1 },
   s09: { stops: ['work', 'polish'] }, s10: { stops: ['probe', 'work', 'bond', 'press'], from: 'wafer', to: 'chip' },
 };
 export const ORDER = ['hero', 's01', 's02', 's03', 's04', 's05', 's06', 's07', 's08', 's09', 'loop', 's10', 'end'];
@@ -113,10 +113,10 @@ export class Journey {
       const cyc = ['s04', 's05', 's06', 's07', 's08', 's09'], fi = ((u % 1) + 1) % 1; out.film = [this.mix(cyc, fi), 1];
     } else {
       const w = WORK[id], s = this.st[id];
-      const o = Math.min(span(t, 0.16, 0.34), 1 - span(t, 0.68, 0.84));
+      const o = id === 's02' ? Math.min(span(t, 0.16, 0.34), 1 - span(t, 0.68, 0.84)) : Math.min(span(t, 0.14, 0.31), 1 - span(t, 0.71, 0.85));
       if (id === 's02') { out.grow = span(t, 0.41, 0.62); out.lift = span(t, 0.625, 0.69); out.gone = t > 0.72; }
       out.open[id] = o;
-      const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.12, 0.32), 1 - span(t, 0.68, 0.84));
+      const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.71, 0.84));
       const A = this.pose[id], B = this.closeup[id], C = this.pose[next];
       out.pose = go > 0 ? this.blend(A, C, go, Math.abs(C.az - A.az) > 60 ? 1 : 0.25) : this.blend(A, B, near);
       out.card = Math.min(span(t, -0.10, 0.03), 1 - span(t, 0.80, 0.88));
@@ -124,16 +124,16 @@ export class Journey {
       const nextDock = next === 'loop' ? this.dock.s09 : next === 'end' ? lerp(this.dock.s10, 1, 0.55) : this.dock[next];
       out.shuttle = go > 0 ? this.main.getPointAt(lerp(this.dock[id], nextDock, go)) : dockP.clone();
       const kindIn = w.from || 'wafer', kindOut = w.to || 'wafer', swap = !!w.to, stops = w.stops.map((k) => V(s.points[k]));
-      const flat = new THREE.Quaternion(), up = w.tilt ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2) : flat;
-      // t 0.34..0.44 in, 0.44..0.62 at work (shared by all stops), 0.62..0.70 out
+      const flat = new THREE.Quaternion(), up = w.tilt ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), (w.tilt * Math.PI) / 2) : flat;
+      // t 0.30..0.37 in, 0.37..0.66 at work (shared by all stops), 0.66..0.72 out; the crystal puller has its own times
       const it = out.item, arc = (a, b, k, h) => a.clone().lerp(b, k).add(new THREE.Vector3(0, h * Math.sin(Math.PI * k), 0));
-      const s2 = id === 's02', a = span(t, 0.33, 0.43), z = s2 ? span(t, 0.70, 0.81) : span(t, 0.61, 0.69);
+      const s2 = id === 's02', t0 = s2 ? 0.43 : 0.37, t1 = s2 ? 0.61 : 0.66, a = s2 ? span(t, 0.33, 0.43) : span(t, 0.29, 0.37), z = s2 ? span(t, 0.70, 0.81) : span(t, 0.66, 0.73);
       if (a < 1) { it.pos = arc(dockP, stops[0], a, 0.22); it.quat = flat.clone().slerp(up, a); it.kind = kindIn; if (swap && id !== 's10') it.scale = 1 - span(a, 0.8, 1); }
       else if (z > 0) {
         const last = s2 ? V(s.points.exit) : stops[stops.length - 1];
         it.pos = arc(last, dockP, z, 0.22); it.quat = (w.stops.length > 1 ? flat : up).clone().slerp(flat, z); it.kind = kindOut; if (swap && id !== 's10' && id !== 's03') it.scale = span(z, 0, 0.25);
       } else {
-        const k = (t - 0.43) / 0.18, m = stops.length;
+        const k = (t - t0) / (t1 - t0), m = stops.length;
         if (m === 1) {
           it.pos = stops[0].clone(); it.quat = up.clone(); it.kind = kindIn;
           if (w.inside) it.pos.add(V(w.inside).multiplyScalar(Math.sin(Math.PI * k)));
@@ -141,13 +141,13 @@ export class Journey {
           if (id === 's06') { const st = Math.floor(k * 9); it.pos.add(new THREE.Vector3(0, 0, 0)); out.mask = st; }
           if (swap) it.scale = 0;
         } else {
-          const x = k * (m - 1) , j = Math.min(m - 2, Math.floor(x)), y = span(x - j, 0.3, 0.7);
+          const x = k * (m - 1) , j = Math.min(m - 2, Math.floor(x)), y = span(x - j, 0.38, 0.62);
           it.pos = arc(stops[j], stops[j + 1], y, 0.26); it.quat = (j === 0 ? up : flat).clone().slerp(flat, y);
           it.kind = swap ? (id === 's03' ? (y > 0.02 ? 'wafer' : 'none') : j + y > 1.5 ? 'chip' : 'wafer') : 'wafer';
         }
       }
       it.pos ||= dockP.clone();
-      const fa = FILM[ORDER[i - 1]] || FILM.s03, fb = FILM[id] || FILM.s03, fk = span(t, 0.45, 0.60);
+      const fa = FILM[ORDER[i - 1]] || FILM.s03, fb = FILM[id] || FILM.s03, fk = span(t, 0.42, 0.62);
       out.film = ['#' + new THREE.Color(fa[0]).lerp(new THREE.Color(fb[0]), fk).getHexString(), lerp(fa[1], fb[1], fk)];
       if (go > 0) it.pos = out.shuttle.clone();
     }

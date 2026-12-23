@@ -86,14 +86,16 @@ export function surface({ light, movers, transparent = false, lit = true }) {
         }
         if (fin == 4.0) normal = normalize(normal + (viewMatrix * vec4(dFdx(wGrid) + 0.02 * sin(floor(vLP.x / 0.0115)), 0.0, 0.02 * sin(floor(vLP.z / 0.0115) * 2.0), 0.0)).xyz * uPattern);`)
       .replace('#include <emissivemap_fragment>', `
-        totalEmissiveRadiance = vCol.rgb * vCol.a * uGlow * (0.55 + 0.75 * pow(abs(dot(normal, normalize(vViewPosition))), 1.5));
+        totalEmissiveRadiance = vCol.rgb * vCol.a * uGlow * (0.42 + 0.8 * pow(abs(dot(normal, normalize(vViewPosition))), 1.6));
+        float core = pow(abs(dot(normal, normalize(vViewPosition))), 3.0);
+        if (vCol.r > 4.0 * vCol.b) totalEmissiveRadiance += vec3(0.10, 0.16, 0.02) * core * vCol.a; // hot things are yellower where one looks straight at them
         if (fin == 6.0) totalEmissiveRadiance = vec3(1.0, 0.20, 0.02) * 1.3 * exp(-max(0.0, vWP.y - uMelt) * 9.0);
         if (fin == 7.0) { // liquid silicon: bright rim where the crystal grows, slow swirl
           vec2 q = vWP.xz - uAxis; float r = length(q), a = atan(q.y, q.x);
           float sw = texture2D(tStreak, vec2(a * 0.16 + r * 1.4, r * 0.9)).r;
           totalEmissiveRadiance = mix(vec3(1.0, 0.17, 0.012), vec3(1.0, 0.46, 0.10), 0.35 * sw + 0.75 * exp(-pow((r - uRing) * 70.0, 2.0))) * 1.05;
         }
-        if (fin == 8.0) totalEmissiveRadiance = vec3(1.0, 0.16, 0.015) * (0.75 + 0.35 * sin(vLP.y * 9.0));
+        if (fin == 8.0) { float mid = 1.0 - pow(clamp(abs(vWP.y - 1.22) / 0.19, 0.0, 1.0), 2.0); totalEmissiveRadiance = mix(vec3(0.34, 0.022, 0.004), vec3(1.0, 0.24, 0.03), mid) * (0.30 + 0.75 * core); }
         if (fin == 3.0) { // operator screen: a few honest lines, no text
           vec2 s = vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y) * 34.0;
           float ln = step(0.45, fract(s.y)) * step(fract(sin(floor(s.y) * 12.9) * 43758.5) * 0.8 + 0.2, 1.0 - 0.0 * s.x);

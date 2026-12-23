@@ -111,20 +111,23 @@ def s08():
     body = bx(620, 900, 760, ex, ey, 680, 16).cut(cq.Workplane().box(520, 800, 900, centered=(True, True, False)).translate((ex, ey, 740)))
     body = body.cut(cq.Workplane().circle(80).extrude(200).rotate((0, 0, 0), (0, 1, 0), 90).translate((ex - 400, 590, z)))
     body = body.cut(cq.Workplane().box(460, 200, 500, centered=(True, True, False)).translate((ex, ey - 450, 880)))
+    notch = cq.Workplane().box(120, 700, 500, centered=(True, True, False)).translate((ex - 290, ey, 960))  # this side opens together with the lid
+    body = body.cut(notch)
     s.add("end_station", group(body, bx(560, 820, 570, ex, ey, 110, 10)), "alu")
-    s.add("end_lid", group(dress(bx(620, 900, 50, ex, ey, 1440, 10), ex, ey, 1490, 520, 800, "z"), *[bx(40, 120, 40, ex + q * 200, ey, 1490, 8) for q in (-1, 1)]), "panel", "lid", ghost=True)
+    s.add("end_lid", group(dress(bx(620, 900, 50, ex, ey, 1440, 10), ex, ey, 1490, 520, 800, "z"), bx(46, 692, 478, ex - 286, ey, 963, 6).cut(cq.Workplane().box(200, 170, 200).translate((ex - 290, 590, z - 15))), *[bx(40, 120, 40, ex + q * 200, ey, 1490, 8) for q in (-1, 1)]), "panel", "lid", ghost=True)
     s.add("end_window", cy(110, 60, ex, ey, 1450, c=5), "amber", "lid", ghost=True)
-    s.add("tilt_chuck", group(cy(96, 26, ex + 105, 590, z, "x", c=4), cy(36, 120, ex + 125, 590, z, "x")), "ceramic")
+    s.add("tilt_chuck", group(cy(118, 26, ex + 105, 590, z, "x", c=4), cy(40, 130, ex + 125, 590, z, "x"), bx(120, 190, 330, ex + 200, 590, 740, 12)), "graphite")
     s.add("load_lock", group(bx(360, 300, 150, ex, -120, 700, 14), dress(bx(330, 280, 590, ex, -120, 110, 10), ex, -260, 405, 270, 500, slots=6)), "panel")
     # rapid anneal on the aisle side
     s.add("anneal_table", cabinet(880, 620, 880, 0, -660, 0, cols=2, vents=3), "panel")
     s.add("anneal_oven", group(dress(bx(560, 460, 270, 0, -640, 890, 12), 0, -640, 1160, 470, 370, "z", seams=(-93, -31, 31, 93)).cut(cq.Workplane().box(400, 460, 90).translate((0, -760, 1025))).cut(cq.Workplane().box(430, 380, 200, centered=(True, True, False)).translate((0, -640, 880)))), "panel2", "oven", ghost=True)
     s.add("anneal_lamps", group(*[cy(7, 390, -195, -820 + i * 44, q, "x") for i in range(8) for q in (980,)]), "hot")
-    s.add("gas_cabinet", group(cabinet(640, 480, 1830, -960, -700, 0, cols=1, vents=4)), "yellow")
-    s.move("lid", slide=(0, 0, 420))
-    s.move("oven", slide=(0, 0, 330), t=(0.15, 0.9))
+    s.add("gas_cabinet", group(cabinet(640, 480, 960, -960, -700, 0, cols=1, vents=6)), "yellow")
+    s.move("lid", slide=(0, 0, 0), turn=((0, 1, 0), 105), pivot=(1270, 0, 1450))
+    s.move("oven", turn=((1, 0, 0), -82), pivot=(0, -405, 1150), t=(0.15, 0.9))
     s.point("work", (ex + 101, 590, z))
     s.point("anneal", (0, -640, 1010))
+    s.point("magnet", (-760, 470, 1050))
     s.point("dock", (ex, -1200, 960))
     return s
 

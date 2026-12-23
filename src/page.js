@@ -13,7 +13,7 @@ export function buildPage() {
     else if (id === 'loop') inner = card('', LOOP.name, LOOP.text, `<dl><dt>Round</dt><dd id="round">1 of ${ROUNDS}</dd></dl>`);
     else if (id === 'end') inner = card('', 'The whole line', [`Ten stations on ${man.hall[0]} × ${man.hall[1]} m, from sand to packaged chip.`, 'This is a model factory. In reality these steps happen in separate plants, and the first ones are as large as a refinery.']);
     else { const s = by[id]; inner = card(s.n, s.name, s.text, `<dl><dt>Size</dt><dd>${s.spec[0]}</dd><dt>Power</dt><dd>about ${s.spec[1]}</dd><dt>Needs</dt><dd>${s.spec[2]}</dd></dl>`); }
-    return `<section class="sec ${id}" id="${id}" style="height:${HEIGHT[id] || 280}vh"><div class="pin">${inner}</div></section>`;
+    return `<section class="sec ${id}" id="${id}" style="height:${HEIGHT[id] || 280}vh"><div class="run"><div class="pin">${inner}</div></div></section>`;
   }).join('');
 
   const tags = document.getElementById('tags');
