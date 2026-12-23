@@ -63,7 +63,9 @@ export function surface({ light, movers, transparent = false, lit = true }) {
           float seam = 1.0 - min(smoothstep(vec2(0.001), w, f).x, smoothstep(vec2(0.001), w, f).y);
           diffuseColor.rgb *= 1.0 - 0.32 * seam * min(1.0, 0.004 / max(w.x, w.y) + 0.35) * step(0.7, al.y);
         }
-        if (fin == 8.0) diffuseColor.rgb = vec3(0.03);
+        bool hot = fin == 0.0 && vCol.a > 0.4 && vCol.r > 4.0 * vCol.b;
+        if (fin == 8.0 || hot) diffuseColor.rgb = vec3(0.03);
+        if (fin == 3.0) diffuseColor.rgb = vec3(0.01);
         float wGrid = 0.0;
         if (fin == 4.0) {
           vec2 c = vLP.xz / 0.0115; vec2 g = abs(fract(c) - 0.5); vec2 id = floor(c) + 0.5;
@@ -88,7 +90,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
       .replace('#include <emissivemap_fragment>', `
         totalEmissiveRadiance = vCol.rgb * vCol.a * uGlow * (0.42 + 0.8 * pow(abs(dot(normal, normalize(vViewPosition))), 1.6));
         float core = pow(abs(dot(normal, normalize(vViewPosition))), 3.0);
-        if (vCol.r > 4.0 * vCol.b) totalEmissiveRadiance += vec3(0.10, 0.16, 0.02) * core * vCol.a; // hot things are yellower where one looks straight at them
+        if (hot) totalEmissiveRadiance = mix(vec3(0.46, 0.030, 0.004), vec3(1.0, 0.31, 0.045), smoothstep(0.05, 0.95, core)) * mix(0.8, 1.1, vCol.a) * uGlow; // dark red at the rim, yellower where one looks straight at it
         if (fin == 6.0) totalEmissiveRadiance = vec3(1.0, 0.20, 0.02) * 1.3 * exp(-max(0.0, vWP.y - uMelt) * 9.0);
         if (fin == 7.0) { // liquid silicon: bright rim where the crystal grows, slow swirl
           vec2 q = vWP.xz - uAxis; float r = length(q), a = atan(q.y, q.x);
@@ -96,11 +98,24 @@ export function surface({ light, movers, transparent = false, lit = true }) {
           totalEmissiveRadiance = mix(vec3(1.0, 0.17, 0.012), vec3(1.0, 0.46, 0.10), 0.35 * sw + 0.75 * exp(-pow((r - uRing) * 70.0, 2.0))) * 1.05;
         }
         if (fin == 8.0) { float mid = 1.0 - pow(clamp(abs(vWP.y - 1.22) / 0.19, 0.0, 1.0), 2.0); totalEmissiveRadiance = mix(vec3(0.34, 0.022, 0.004), vec3(1.0, 0.24, 0.03), mid) * (0.30 + 0.75 * core); }
-        if (fin == 3.0) { // operator screen: a few honest lines, no text
-          vec2 s = vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y) * 34.0;
-          float ln = step(0.45, fract(s.y)) * step(fract(sin(floor(s.y) * 12.9) * 43758.5) * 0.8 + 0.2, 1.0 - 0.0 * s.x);
-          float bar = step(fract(s.x * 0.13 + 0.1 * floor(s.y)), 0.35 + 0.5 * fract(sin(floor(s.y) * 7.7) * 91.7));
-          totalEmissiveRadiance = vec3(0.02, 0.10, 0.12) + vec3(0.10, 0.55, 0.62) * ln * bar;
+        if (fin == 3.0) { // operator screen: a title bar, a running curve, a few levels, no text
+          vec2 s = vCol.rg; float id = floor(sqrt(vCol.b) * 255.0 + 0.5), px = max(fwidth(s.x), fwidth(s.y)) + 0.004;
+          vec3 bg = vec3(0.012, 0.040, 0.050), hi = vec3(0.16, 0.72, 0.76), warm = vec3(1.0, 0.30, 0.04);
+          vec3 c = bg + vec3(0.02, 0.09, 0.10) * step(0.87, s.y);
+          c = mix(c, hi, step(0.05, s.x) * step(s.x, 0.20 + 0.16 * fract(id * 0.37)) * step(0.915, s.y) * step(s.y, 0.955));
+          c = mix(c, id > 100.0 && id < 130.0 ? warm : hi, 1.0 - smoothstep(0.018, 0.018 + px, length((s - vec2(0.93, 0.935)) * vec2(1.0, 0.72))));
+          vec2 g = (s - vec2(0.06, 0.40)) / vec2(0.88, 0.40); // plot
+          if (g.x > 0.0 && g.x < 1.0 && g.y > 0.0 && g.y < 1.0) {
+            vec2 gr = abs(fract(g * vec2(6.0, 4.0)) - 0.5); c += vec3(0.02, 0.07, 0.08) * step(0.47 - px * 2.0, max(gr.x, gr.y));
+            float w = 0.5 + 0.24 * sin(g.x * (5.0 + mod(id, 5.0) * 2.0) + id) + 0.10 * sin(g.x * 23.0 + id * 1.7), ramp = smoothstep(0.05, 0.4, g.x) * 0.72 + 0.06 * sin(g.x * 40.0) * step(0.4, g.x) + 0.1;
+            float y = mod(id, 3.0) < 1.0 ? ramp : w;
+            c = mix(c, hi * 0.35, step(g.y, y) * 0.35);
+            c = mix(c, hi, 1.0 - smoothstep(0.022, 0.022 + px * 2.5, abs(g.y - y)));
+          }
+          float row = floor((0.33 - s.y) / 0.095), ry = fract((0.33 - s.y) / 0.095);
+          if (row >= 0.0 && row < 3.0 && s.x > 0.06 && s.x < 0.94) { float len = 0.25 + 0.6 * fract(sin(row * 7.7 + id) * 91.7), x = (s.x - 0.06) / 0.88;
+            c = mix(c, x < len ? (row == mod(id, 3.0) ? warm : hi * 0.8) : vec3(0.02, 0.10, 0.11), step(0.28, ry) * step(ry, 0.78)); }
+          totalEmissiveRadiance = c;
         }`)
       .replace('#include <aomap_fragment>', `
         float Lb = 0.92;

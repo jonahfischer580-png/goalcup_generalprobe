@@ -18,7 +18,7 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | A Hall and scroll | 4 h | 16:59 | 17:42 |
 | B Station 2 | 2.5 h | 17:42 | 18:06 |
 | C mooD test | 2 h | 18:06 | 18:30 |
-| D Polish | 1.5 h | 18:30 | |
+| D Polish | 1.5 h | 18:30 | 19:30 |
 
 ## Gap list
 **Before phase A** (GOAL.md reread): nothing built; decide framing so opened parts stay clear of text; decide draw-call method.
@@ -67,3 +67,12 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | 3 | Zoom out at the end was hurried | runs over 1.7 screens |
 | 4 | Text cards popped in at 77 % | fade from zero |
 | 5 | A rounding error could stop the picture just when the wafer arrived at a station with two stops | clamped; `accept` now walks the whole journey and fails on any jump |
+
+**Pass 5** (close views at full resolution)
+| # | Weak point | Fix |
+|---|---|---|
+| 1 | Glowing rods, coils and lamps were one flat orange without shape | dark red rim, yellower core, no daylight on top |
+| 2 | Every operator screen showed the same bar pattern | title bar, curve and levels, different at each station |
+| 3 | Station 6: grey slab on the empty ground beside the hall | shadow outside the hall much lighter |
+| 4 | Station 6: the open door stood in front as a large blank wall | view turned so that the door is seen edge-on |
+| 5 | Water tanks had visible corners | finer curves for these parts |

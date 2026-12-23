@@ -72,7 +72,7 @@ def building():
     # utility corner x 0.3 to 3.0, z 5.8 to 7.9
     s.add("scrubber", group(cy(330, 1750, 760, -7350, 320, c=30), cy(210, 1500, 1330, -7350, 320, c=20), bx(1300, 1050, 300, 980, -7300, 0, 14)), "panel2")
     s.add("scrubber_pipes", group(pipe([(760, -7350, 2050), (760, -7350, 2260), (1330, -7350, 2260), (1330, -7350, 1800)], 80), cy(150, 260, 1330, -6900, 330, "y", c=10)), "alu", tess=1.3)
-    s.add("water_tanks", group(*[group(cy(170, 1350, 2050 + i * 400, -7550, 80, c=40), cy(60, 120, 2050 + i * 400, -7550, 1420, c=6)) for i in range(3)]), "blue")
+    s.add("water_tanks", group(*[group(cy(170, 1350, 2050 + i * 400, -7550, 80, c=40), cy(60, 120, 2050 + i * 400, -7550, 1420, c=6)) for i in range(3)]), "blue", tess=0.55)
     s.add("membrane_rack", group(*[cy(62, 1050, 1900, -7060, 420 + i * 160, "x", c=8) for i in range(5)], *[cy(62, 1050, 1900, -6900, 420 + i * 160, "x", c=8) for i in range(5)]), "ceramic")
     s.add("membrane_frame", group(*[bx(50, 330, 1200, x, -6980, 0, 4) for x in (2000, 2850)]), "graphite")
     s.add("switchboard", cabinet(1600, 500, 1900, 1160, -6090, 0, cols=3, vents=5), "panel")

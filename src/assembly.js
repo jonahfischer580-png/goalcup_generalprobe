@@ -14,6 +14,17 @@ export const loadParts = async (url) => {
 };
 
 const _c = new THREE.Color();
+// an operator screen carries its own picture coordinates in red and green, and a number in blue that makes its picture differ
+function screenCoords(P, N, C, a, count, seed) {
+  const n = new THREE.Vector3(), q = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), votes = {};
+  for (let k = a; k < a + count; k++) { const key = [N[k * 4], N[k * 4 + 1], N[k * 4 + 2]].join(); votes[key] = (votes[key] || 0) + 1; }
+  // the glass is a thin box: its front is the flat side along which it is thinnest
+  let best = Infinity;
+  for (const key of Object.keys(votes)) { q.fromArray(key.split(',').map(Number)).normalize(); let lo = Infinity, hi = -Infinity; for (let k = a; k < a + count; k++) { const d = P[k * 3] * q.x + P[k * 3 + 1] * q.y + P[k * 3 + 2] * q.z; lo = Math.min(lo, d); hi = Math.max(hi, d); } if (hi - lo < best - 1e-5) { best = hi - lo; n.copy(q); } }
+  if (n.y < 0) n.negate(); // screens lean back, so their front looks slightly up
+  const x = up.clone().cross(n).normalize(), y = n.clone().cross(x), r = [[Infinity, -Infinity], [Infinity, -Infinity]];
+  for (let pass = 0; pass < 2; pass++) for (let k = a; k < a + count; k++) { q.fromArray(P, k * 3); [x, y].forEach((e, i) => { const d = q.dot(e); if (!pass) { r[i][0] = Math.min(r[i][0], d); r[i][1] = Math.max(r[i][1], d); } else C[k * 4 + i] = Math.round(255 * (d - r[i][0]) / (r[i][1] - r[i][0])); }); C[k * 4 + 2] = seed; }
+}
 export function joinGeometry(entries, materials) {
   // entries: {mesh, mat, mover}
   let nv = 0, ni = 0;
@@ -21,7 +32,7 @@ export function joinGeometry(entries, materials) {
   const P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Uint16Array(nv * 2), C = new Uint8Array(nv * 4), S = new Uint8Array(nv * 4);
   const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(), lin = (x) => Math.round(255 * Math.min(1, Math.sqrt(x)));
-  let a = 0, b = 0;
+  let a = 0, b = 0, seeds = 0;
   for (const { mesh, mat, mover } of entries) {
     const g = mesh.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, m = materials[mat];
     nm.getNormalMatrix(mesh.matrixWorld);
@@ -34,6 +45,7 @@ export function joinGeometry(entries, materials) {
       C.set([lin(_c.r), lin(_c.g), lin(_c.b), Math.round(m.glow * 255)], k * 4);
       S.set([Math.round(m.metal * 255), Math.round(m.rough * 255), m.finish, mover], k * 4);
     }
+    if (m.finish === 3) screenCoords(P, N, C, a, p.count, (((parseInt((mesh.userData.name || mesh.name).slice(1), 10) || 2) - 1) * 24 + 7 + seeds++) % 256);
     const ix = g.index;
     for (let i = 0; i < ix.count; i++) I[b + i] = ix.getX(i) + a;
     a += p.count; b += ix.count;

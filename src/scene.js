@@ -74,7 +74,7 @@ export class Scene {
     // soft contact shadow of the whole plinth on the page background
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(26, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { half_: { value: new THREE.Vector2(man.hall[0] / 2, man.hall[1] / 2) } },
       vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-      fragmentShader: 'varying vec2 q; uniform vec2 half_; void main(){ vec2 d=abs(q-vec2(.35,-.25))-half_; float o=length(max(d,0.)); float a=.22*exp(-o*1.9)*smoothstep(3.2,.4,o); gl_FragColor=vec4(.10,.13,.15,a); }' }));
+      fragmentShader: 'varying vec2 q; uniform vec2 half_; void main(){ vec2 d=abs(q-vec2(.35,-.25))-half_; float o=length(max(d,0.)); float a=.13*exp(-o*1.6)*smoothstep(3.2,.4,o); gl_FragColor=vec4(.10,.13,.15,a); }' }));
     sh.rotation.x = -Math.PI / 2; sh.position.set(man.hall[0] / 2, -0.17, man.hall[1] / 2); sh.renderOrder = -1; g.add(sh);
   }
 
