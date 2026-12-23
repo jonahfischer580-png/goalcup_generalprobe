@@ -42,6 +42,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
       .replace('#include <begin_vertex>', `vec3 transformed = (MV * vec4(position, 1.0)).xyz;
         if (aSurf.z == 6.0) transformed.y = max(transformed.y, uMelt - 0.004);
         if (aSurf.z == 7.0) transformed.y = min(transformed.y, uMelt);
+        if (aSurf.z == 9.0) transformed.y = min(transformed.y, 3.9); // the cable winds up inside the pull head
         vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vSurf = vec3(aSurf.x / 255.0, aSurf.y / 255.0, aSurf.z); vLP = position; vLN = normal; vLUv = uv; vWP = transformed;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>

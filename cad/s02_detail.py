@@ -136,7 +136,7 @@ def s02_detail():
     A("crystal", group(rev(prof), polar(4, BODY_R - 1, lambda x, y, a: cy(3.2, BODY, x, y, top - NECK - SHOULDER - BODY), 0, 0, 20)), "crystal", "crystal", ghost=True)
     A("seed", bx(10, 10, 84, 0, 0, top - 2, 0), "crystal", "crystal", ghost=True)
     A("seed_chuck", rev([(0, 0), (12, 0), (26, 18), (26, 66), (8, 84), (0, 84)], 0, 0, top + 64), "darksteel", "crystal", ghost=True)
-    A("pull_cable", cy(3.5, 2080, 0, 0, top + 146), "steel", "cable", ghost=True)
+    A("pull_cable", cy(3.5, 2080, 0, 0, top + 146), "cable", "cable", ghost=True)
     # ---- crucible drive below the table
     A("drive_bellows", group(*[ring(74, 50, 9, 0, 0, 470 + i * 14) for i in range(5)]), "steel")
     A("drive_plate", bx(330, 240, 26, 0, 30, 300, 6), "darksteel", "drive")
