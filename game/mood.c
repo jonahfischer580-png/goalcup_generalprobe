@@ -37,7 +37,7 @@ static const char map[MH][MW + 1] = {
   "#..C........C..#",
   "#..............#",
   "####CCCC##PP####" };
-static const int home[FOES][2] = { {27, 4}, {27, 13}, {27, 22}, {17, 3}, {19, 22}, {21, 14}, {13, 21}, {29, 9} };  /* half tiles */
+static const int home[FOES][2] = { {27, 4}, {27, 13}, {27, 22}, {19, 3}, {3, 22}, {4, 4}, {5, 14}, {29, 9} };  /* half tiles */
 static const int lamp[6][3] = { {4 * 8, 2 * 8, 170}, {13 * 8, 6 * 8, 190}, {8 * 8, 10 * 8, 190}, {2 * 8, 8 * 8, 170}, {14 * 8, 10 * 8, 150}, {10 * 8, 9, 230} };
 
 static u8 tex[6][N * N], art[8][N * N], light[MH * 8][MW * 8], shade[34][256], flow[MH][MW], gun[72 * 112];
@@ -149,7 +149,8 @@ static void blower(void) {
     if (y > 20 && y < 50 && ad > 19 && ad < 25) c = C(STEEL, 12 - iabs(ad - 21) * 3 - (y == 21) * -2);                    /* gas tubes beside the barrel */
     if (y > 40) { int w = 27 + (y - 41) / 2; if (ad < w) { int s = 10 - (y - 41) / 6 - (dx > 0) - (ad > w - 3) * 3; if (y < 43) s = 14; c = C(STEEL, lim(s, 2, 15)); if (y > 45 && y < 59 && ad < 17) { c = C(DARK, 1); if (y > 47 && y < 57 && ad < 15 && (x & 3)) c = C(TEAL, dx + 15 > (y - 47) * 3 ? 12 : 6); } if (y > 47 && y < 52 && ad > 20 && ad < 24) c = C(dx < 0 ? RED : GREEN, 13); } }
     if (y <= 12) { int ey = (y - 6) * 2, d = dx * dx + ey * ey; if (d < 14 * 14) c = C(STEEL, 14 - y / 2); if (d < 10 * 10) c = C(DARK, 1); if (d < 40) c = C(TEAL, 11); }
-    { int hx = ad - 42 - (dx < 0), hy = y - 62, d = hx * hx + hy * hy * 2 / 3; if (d < 150 && y > 48) { c = C(WARM, lim(13 - d / 16 - (dx > 0), 3, 14)); if ((hy == -2 || hy == 4) && hx < 3) c = C(WARM, 5); } }   /* white gloves */
+    { int hx = ad - 43, top = 50 + hx * hx / 26, in = hx > -13 && hx < 13;                       /* white gloves: four fingers over the grip */
+      if (in && y > top) { int f = (y - top) % 7; c = C(WARM, lim(13 - (dx > 0) * 2 - iabs(f - 3) - (hx > 6 ? hx - 6 : 0) / 2, 3, 14)); if (f == 0) c = C(WARM, 4); if (hx > 8 || y > top + 28) c = C(WARM, lim(11 - (hx - 8), 3, 11)); } }
     gun[y * 112 + x] = (u8)c;
   }
 }
@@ -252,7 +253,7 @@ static void ways(void) {               /* number of steps to the player from eve
     for (int i = 0; i < 4; i++) { int u = x + o[i][0], v = y + o[i][1]; if (!solid(u, v) && flow[v][u] == 255) { flow[v][u] = (u8)d; qx[b] = (u8)u; qy[b++] = (u8)v; } } }
 }
 static void begin(void) {
-  state.x = F1 * 3 / 2; state.y = F1 * 7; state.angle = 0; state.hp = 100; state.nfoes = FOES; cool = flash = hurt = bob = 0; seed = seed * 3 + TIME + 1; if (!seed) seed = 9;
+  state.x = F1 * 39 / 4; state.y = F1 * 23 / 2; state.angle = 756; state.hp = 100; state.nfoes = FOES; cool = flash = hurt = bob = 0; seed = seed * 3 + TIME + 1; if (!seed) seed = 9;
   for (int i = 0; i < FOES; i++) { struct foe *f = &state.foe[i]; f->x = home[i][0] * (F1 / 2); f->y = home[i][1] * (F1 / 2); f->hp = 3; f->mode = SLEEP; f->t = 0; f->seen = 0; f->wait = 120 + ((i * 5) & 7) * 150; f->wob = (int)(rnd() & 1023); }
   for (int i = 0; i < SHOTS; i++) shot[i].on = 0;
   state.phase = PLAY; phase_t = 0;
@@ -284,7 +285,7 @@ static void think(struct foe *f, int i) {
     } break;
     case SPIT:
       if (f->t == 24) { f->wait = 150 + (int)(rnd() % 150);
-        if (d < 80000) damage(7);
+        if (d < 80000) damage(5);
         else for (int k = 0; k < SHOTS; k++) if (!shot[k].on) { shot[k].on = 160; shot[k].x = f->x; shot[k].y = f->y; shot[k].dx = (int)((s64)ox * 4800 / d); shot[k].dy = (int)((s64)oy * 4800 / d); break; } }
       if (f->t > 36) f->mode = CHASE; break;
     case HURT: if (f->t > 12) f->mode = CHASE; break;
@@ -300,7 +301,7 @@ static void play(u32 k) {
   if (!(tick & 7)) ways();
   for (int i = 0; i < FOES; i++) think(&state.foe[i], i);
   for (int i = 0; i < SHOTS; i++) if (shot[i].on) { shot[i].on--; shot[i].x += shot[i].dx; shot[i].y += shot[i].dy;
-    if (solid(shot[i].x >> 16, shot[i].y >> 16)) shot[i].on = 0; else if (iabs(shot[i].x - state.x) < 17000 && iabs(shot[i].y - state.y) < 17000) { shot[i].on = 0; damage(6); } }
+    if (solid(shot[i].x >> 16, shot[i].y >> 16)) shot[i].on = 0; else if (iabs(shot[i].x - state.x) < 17000 && iabs(shot[i].y - state.y) < 17000) { shot[i].on = 0; damage(5); } }
 }
 
 /* ---------- one finished picture */
@@ -329,7 +330,7 @@ static void draw(void) {
     centre("mooD", 22, 10, ORANGE, 15, 9); centre("A DUST PROBLEM IN THE CLEAN ROOM", 104, 1, WARM, 14, 11);
     if (tick / 32 & 1) centre("PRESS FIRE", 126, 2, WARM, 15, 9);
   } else {
-    int gx = (W - 112) / 2 + 26 + (walk ? sine[(bob / 2) & 1023] >> 13 : 0), gy = VH - 66 + (walk ? iabs(sine[(bob / 2 + 256) & 1023]) >> 14 : 0) + (cool > 8 ? (cool - 8) : 0) + (state.phase == PLAY ? 0 : phase_t);
+    int gx = (W - 112) / 2 + (walk ? sine[(bob / 2) & 1023] >> 13 : 0), gy = VH - 66 + (walk ? iabs(sine[(bob / 2 + 256) & 1023]) >> 14 : 0) + (cool > 8 ? (cool - 8) : 0) + (state.phase == PLAY ? 0 : phase_t);
     if (flash) for (int j = -22; j <= 22; j++) for (int i = -30; i <= 30; i++) { int r = i * i * 5 / 9 + j * j, q = hash(i / 3 + tick, j / 3) & 127, y = gy + 4 + j, x = gx + 56 + i; if (r + q < 40 * flash + 100 && y > 0 && y < VH) screen[y * W + x] = (u8)(r < 80 ? C(WARM, 15) : C(TEAL, lim(15 - r / 50, 6, 15))); }
     for (int y = 0; y < 72 && gy + y < VH; y++) for (int x = 0; x < 112; x++) { u8 c = gun[y * 112 + x]; if (c) screen[(gy + y) * W + gx + x] = c; }
     if (state.phase == PLAY) { int c = C(WARM, 15), m = VH / 2 + hy; for (int i = 3; i < 6; i++) { screen[m * W + W / 2 + i] = screen[m * W + W / 2 - i] = (u8)c; screen[(m + i) * W + W / 2] = screen[(m - i) * W + W / 2] = (u8)c; }

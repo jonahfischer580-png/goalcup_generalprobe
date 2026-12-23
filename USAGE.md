@@ -26,3 +26,12 @@ Start 2026-12-23T17:42:21 UTC, end 2026-12-23T18:06:55 UTC, 25 min.
 | this phase | claude-opus-5-6 | 7 | 12 | 0 | 112,344 | 1,684,168 | 28,429 |
 | running total | claude-opus-5-6 | 45 | 87 | 0 | 388,089 | 8,968,201 | 169,072 |
 | running total | claude-sonnet-5-6 | 23 | 46 | 322,309 | 0 | 2,371,019 | 39,418 |
+
+## Phase C mooD test
+Start 2026-12-23T18:06:55 UTC, end 2026-12-23T18:30:43 UTC, 24 min.
+
+| Window | Model | Messages | Input | Cache write 5m | Cache write 1h | Cache read | Output |
+|---|---|---:|---:|---:|---:|---:|---:|
+| this phase | claude-opus-5-6 | 16 | 29 | 0 | 112,176 | 3,310,506 | 66,366 |
+| running total | claude-opus-5-6 | 61 | 116 | 0 | 500,265 | 12,278,707 | 235,438 |
+| running total | claude-sonnet-5-6 | 23 | 46 | 322,309 | 0 | 2,371,019 | 39,418 |
