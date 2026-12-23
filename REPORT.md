@@ -23,8 +23,8 @@ The work took under a quarter of the time allowed. The extra time was not used u
 |---|---|---|
 | Hall | 10 stations of 8 to 25 parts on 15.2 × 8.6 m, 131 m² | |
 | Station 2 in detail | 127 parts, 42,800 triangles, loaded near and freed far | 80+ parts |
-| Heaviest view, desktop | about 152,000 triangles, 22 draw calls | 500,000 / 400 |
-| Heaviest view, phone | about 150,000 triangles, 22 draw calls | 160,000 / 60 |
+| Heaviest view, desktop | about 154,000 triangles, 22 draw calls | 500,000 / 400 |
+| Heaviest view, phone | about 152,000 triangles, 22 draw calls | 160,000 / 60 |
 | Built page | 4.6 MB | |
 
 ## mooD
@@ -34,10 +34,10 @@ The game is C code compiled to 22.5 KB of RISC-V machine code. A processor emula
 | Browser on this machine, no graphics card | Pictures per second |
 |---|---:|
 | Chromium | 60 |
-| WebKit | 53 to 59 |
-| Firefox | 31 (20 to 31 over several runs) |
+| WebKit | 53 to 60 |
+| Firefox | 33 (20 to 33 over several runs) |
 
-- One picture takes 1.1 to 2.2 million instructions. The emulator can do about 350 to 410 million per second in all three browsers, so the processor is not what holds Firefox back. The likely cause is drawing the page without a graphics card.
+- One picture takes 1.0 to 2.3 million instructions. The emulator can do about 350 to 410 million per second in all three browsers, so the processor is not what holds Firefox back. The likely cause is drawing the page without a graphics card.
 - **A full level** would need about 80 million instructions per second at 35 pictures and about 2 MB of memory instead of 512 KB. This is an estimate from the one-room game, not a measurement. The emulator has four to five times that in reserve here; a cheap phone was not tested.
 - What is missing for a full level: a map format with rooms of different height, more enemy types, sound and saving.
 
@@ -58,6 +58,6 @@ The game is C code compiled to 22.5 KB of RISC-V machine code. A processor emula
 3. **Ask for a check of the movement**, not only of stops: "nothing visible may jump, at most 35 degrees per wheel notch".
 4. **State the purpose of each view**: "the picture must show what the text says". Then a view that is framed correctly but shows the wrong thing counts as a fault.
 5. **Set phases by result, not by hours.** All phases ended early. Better: "leave a phase after two passes in a row find nothing worth fixing".
-6. **Raise the phone budget or split the hall.** The rough hall already uses 150,000 of 160,000 triangles. Ten detailed stations need a lighter hall for phones or loading by section.
+6. **Raise the phone budget or split the hall.** The rough hall already uses 152,000 of 160,000 triangles. Ten detailed stations need a lighter hall for phones or loading by section.
 7. **Plan station detail one by one.** Station 2 took 25 minutes and 28,000 output tokens. Nine more of the same kind would be about 4 hours and 250,000 output tokens, if they go equally well.
 8. **Say how STEP files should be stored.** They take 44 MB for the rough hall and one detailed station. For ten detailed ones, use Git LFS or a release download.
