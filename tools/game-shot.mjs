@@ -1,0 +1,15 @@
+// Runs the game without a browser: node tools/game-shot.mjs → pictures in shots/, instruction counts on the console.
+import { CPU } from '../src/cpu.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { deflateSync, crc32 } from 'node:zlib';
+const c = new CPU(readFileSync('public/game/mood.bin')), h = c.i32, F = 65536;
+const frame = (k = 0) => { c.keys = k; let n = 0; while (!c.run(1e6)) { if (c.trap) throw new Error(c.trap); if (++n > 400) throw new Error('no picture'); } c.time += 17; };
+const st = h[5] >> 2, S = () => ({ phase: h[st], x: h[st + 1] / F, y: h[st + 2] / F, a: h[st + 3], hp: h[st + 4], foes: Array.from({ length: 8 }, (_, i) => ({ x: h[st + 6 + i * 8] / F, y: h[st + 7 + i * 8] / F, hp: h[st + 8 + i * 8], seen: h[st + 9 + i * 8] })) });
+export function png(name) { const W = 320, H = 200, raw = Buffer.alloc(H * (W * 3 + 1)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = h[(h[4] >> 2) + c.u8[h[3] + y * W + x]], o = y * (W * 3 + 1) + 1 + x * 3; raw[o] = p; raw[o + 1] = p >> 8; raw[o + 2] = p >> 16; }
+  const ch = (t, d) => { const b = Buffer.alloc(12 + d.length); b.writeUInt32BE(d.length, 0); b.write(t, 4); d.copy(b, 8); b.writeUInt32BE(crc32(b.subarray(4, 8 + d.length)), 8 + d.length); return b; }, ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(H, 4); ih[8] = 8; ih[9] = 2;
+  writeFileSync(`shots/${name}.png`, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), ch('IHDR', ih), ch('IDAT', deflateSync(raw)), ch('IEND', Buffer.alloc(0))])); }
+frame(); console.log('start-up', (c.count / 1e6).toFixed(1), 'M instructions'); for (let i = 0; i < 60; i++) frame(); png('g_title');
+frame(32); let b = c.count, t0 = performance.now(), n = 0, got = {}, last;
+const bot = () => { const s = S(), al = s.foes.filter((e) => e.hp > 0).sort((p, q) => Math.hypot(p.x - s.x, p.y - s.y) - Math.hypot(q.x - s.x, q.y - s.y)), e = al.find((q) => q.seen) || al[0]; if (!e) return 0; let a = Math.atan2(e.y - s.y, e.x - s.x) - s.a / 1024 * 2 * Math.PI; a = Math.atan2(Math.sin(a), Math.cos(a)); const d = Math.hypot(e.x - s.x, e.y - s.y); return (a > .05 ? 8 : 0) | (a < -.05 ? 4 : 0) | (Math.abs(a) < .12 && e.seen ? 16 : 0) | (Math.abs(a) < .5 && (!e.seen || d > 5) ? 1 : 0) | (e.seen && d < 2.5 ? 2 : 0); };
+while (S().phase === 1 && n < 9000) { const k = process.argv[2] === 'idle' ? 0 : bot(); frame(k); n++; const s = S(); if (!got.near && s.foes.some((f) => f.hp > 1 && f.seen && Math.hypot(f.x - s.x, f.y - s.y) < 2.2)) { got.near = 1; png('g_near'); } if (n === 40) png('g_1'); if (n === 200) png('g_2'); if (last && last.foes.filter((f) => f.hp > 0).length !== s.foes.filter((f) => f.hp > 0).length) { for (let i = 0; i < 6; i++) { frame(0); n++; } png(`g_k${s.foes.filter((f) => f.hp > 0).length}`); } last = s; }
+console.log('phase', S().phase, 'after', (n / 60).toFixed(1), 's, yield', S().hp, '|', ((c.count - b) / n / 1e6).toFixed(2), 'M instructions per picture,', ((c.count - b) / (performance.now() - t0) / 1000).toFixed(0), 'MIPS here'); for (let i = 0; i < 100; i++) frame(); png('g_end');
