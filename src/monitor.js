@@ -1,5 +1,5 @@
 // The monitor below the hall: feeds buttons and time to the emulated processor and shows the picture it leaves in memory.
-import { CPU } from './cpu.js';
+import { CPU, compile } from './cpu.js';
 
 const W = 320, H = 200, BITS = { ArrowUp: 1, KeyW: 1, ArrowDown: 2, KeyS: 2, ArrowLeft: 4, ArrowRight: 8, Space: 16, ControlLeft: 16, Enter: 32, NumpadEnter: 32, KeyA: 64, KeyD: 128 };
 const PAD = { up: 1, down: 2, left: 4, right: 8, fire: 16 }, PHASE = ['title', 'play', 'win', 'lose'];
@@ -22,7 +22,7 @@ export function buildMonitor(root) {
       <div><dt>A full level would need</dt><dd>about ${Math.round(FULL.perFrame * FULL.fps / 10) * 10} million per second</dd><dd class="sub">at ${FULL.fps} pictures, with some 2 MB of memory (estimate)</dd></div>
     </dl></div>`;
   const $ = (id) => document.getElementById(id), canvas = $('screen'), ctx = canvas.getContext('2d', { alpha: false }), img = ctx.createImageData(W, H), px = new Uint32Array(img.data.buffer);
-  let cpu, h, visible = false, halted = false, free = false, held = 0, latch = 0, latchAge = 0, clock = 0, last = 0, size = 0, raf = 0;
+  let cpu, h, visible = false, halted = false, free = false, held = 0, latch = 0, latchAge = 0, clock = 0, last = 0, size = 0, raf = 0, busy = 0;
   const touch = new Map(), log = []; // [time, instructions] of the last pictures
   const phase = () => PHASE[h[h[5] >> 2]];
 
@@ -37,9 +37,10 @@ export function buildMonitor(root) {
     let k = held | latch; for (const b of touch.values()) k |= b; cpu.keys = k;
     if (latch && ++latchAge > 3) latch = 0;
     const t0 = performance.now(); let done = false;
-    while (!(done = cpu.run(100000)) && !cpu.trap && performance.now() - t0 < 40);
+    while (!(done = cpu.run(200000)) && !cpu.trap && performance.now() - t0 < 40);
+    busy += performance.now() - t0;
     if (cpu.trap) { console.error('mooD stopped: ' + cpu.trap); return; }
-    if (done) { show(); log.push([now, cpu.count]); while (log.length > 90) log.shift(); }
+    if (done) { show(); api.ready = true; log.push([now, cpu.count]); while (log.length > 90) log.shift(); }
     if (now - shown > 500) { shown = now; const r = rate(); $('fps').textContent = Math.round(r.fps); $('mips').textContent = Math.round(r.mips); }
   };
   const wake = () => { if (cpu && visible && !raf && !document.hidden) { last = performance.now(); log.length = 0; raf = requestAnimationFrame(tick); } };
@@ -70,15 +71,15 @@ export function buildMonitor(root) {
 
   const api = { ready: false, focus: () => { free = false; canvas.focus({ preventScroll: true }); }, halt: (v) => { halted = v; last = performance.now(); log.length = 0; },
     read() { const s = h[5] >> 2, F = 65536, n = 8; return { phase: phase(), x: h[s + 1] / F, y: h[s + 2] / F, angle: h[s + 3] / 1024 * 2 * Math.PI, hp: h[s + 4], left: h[s + 5], foes: Array.from({ length: n }, (_, i) => { const f = s + 6 + i * 8; return { x: h[f] / F, y: h[f + 1] / F, hp: h[f + 2], seen: !!h[f + 3] }; }) }; },
-    cpu: () => ({ instructions: cpu.count, frames: cpu.frames, binary: size, ...rate(), perFrame: log.length > 1 ? Math.round((log.at(-1)[1] - log[0][1]) / (log.length - 1)) : 0 }) };
+    cpu: () => ({ instructions: cpu.count, frames: cpu.frames, binary: size, ...rate(), limit: busy ? Math.round(cpu.count / busy / 1000) : 0, perFrame: log.length > 1 ? Math.round((log.at(-1)[1] - log[0][1]) / (log.length - 1)) : 0 }) };
   window.__mood = api; // used by tools/accept.mjs, reads the emulated memory only
 
   // fetched when the visitor comes near
   const near = new IntersectionObserver(async ([e]) => {
     if (!e.isIntersecting) return; near.disconnect();
     try {
-      const r = await fetch('game/mood.bin'); if (!r.ok) throw new Error(r.status);
-      const image = new Uint8Array(await r.arrayBuffer()); size = image.length; cpu = new CPU(image); h = cpu.i32; api.ready = true; wake();
+const [chip, game] = await Promise.all(['cpu.wasm', 'mood.bin'].map(async (f) => { const r = await fetch('game/' + f); if (!r.ok) throw new Error(r.status); return new Uint8Array(await r.arrayBuffer()); }));
+      size = game.length; cpu = new CPU(await compile(chip), game); h = cpu.i32; wake();
     } catch (err) { console.warn('game not loaded', err.message); ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.fillText('The game could not be loaded.', 80, 100); }
   }, { rootMargin: '150% 0px' });
   near.observe(root);

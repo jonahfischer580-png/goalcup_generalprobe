@@ -1,8 +1,8 @@
 // Runs the game without a browser: node tools/game-shot.mjs → pictures in shots/, instruction counts on the console.
-import { CPU } from '../src/cpu.js';
+import { CPU, compile } from '../src/cpu.js';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { deflateSync, crc32 } from 'node:zlib';
-const c = new CPU(readFileSync('public/game/mood.bin')), h = c.i32, F = 65536;
+const c = new CPU(await compile(readFileSync('public/game/cpu.wasm')), readFileSync('public/game/mood.bin')), h = c.i32, F = 65536;
 const frame = (k = 0) => { c.keys = k; let n = 0; while (!c.run(1e6)) { if (c.trap) throw new Error(c.trap); if (++n > 400) throw new Error('no picture'); } c.time += 17; };
 const st = h[5] >> 2, S = () => ({ phase: h[st], x: h[st + 1] / F, y: h[st + 2] / F, a: h[st + 3], hp: h[st + 4], foes: Array.from({ length: 8 }, (_, i) => ({ x: h[st + 6 + i * 8] / F, y: h[st + 7 + i * 8] / F, hp: h[st + 8 + i * 8], seen: h[st + 9 + i * 8] })) });
 export function png(name) { const W = 320, H = 200, raw = Buffer.alloc(H * (W * 3 + 1)); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = h[(h[4] >> 2) + c.u8[h[3] + y * W + x]], o = y * (W * 3 + 1) + 1 + x * 3; raw[o] = p; raw[o + 1] = p >> 8; raw[o + 2] = p >> 16; }

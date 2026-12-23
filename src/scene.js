@@ -101,7 +101,7 @@ export class Scene {
     if (scrollY <= 0) this.target = 0;
   }
   scrollFor(p) { const s = this.page.sections, i = Math.min(s.length - 1, Math.floor(p)); return s[i].offsetTop + (p - i) * (s[i].offsetHeight - (i === s.length - 1 ? innerHeight : 0)); }
-  get settled() { return this.ready && !this.dirty && Math.abs(this.p - this.target) < 1e-4 && !this.station2.busy; }
+  get settled() { this.read(); return this.ready && !this.dirty && Math.abs(this.p - this.target) < 1e-4 && !this.station2.busy; }
 
   tick(now) {
     requestAnimationFrame((t) => this.tick(t));
@@ -110,6 +110,7 @@ export class Scene {
     if (Math.abs(d) > 1e-4) { this.p += this.instant || Math.abs(d) > 2.5 || matchMedia('(prefers-reduced-motion: reduce)').matches ? d : d * (1 - Math.exp(-dt * 9)); this.dirty = true; }
     else if (this.p !== this.target) { this.p = this.target; this.dirty = true; }
     const visible = scrollY < document.getElementById('mood').offsetTop;
+    if (visible !== this.shown) { this.shown = visible; this.renderer.domElement.style.visibility = visible ? '' : 'hidden'; }
     if (this.dirty && visible) { this.dirty = false; this.render(); this.frames.push(now); if (this.frames.length > 240) this.frames.shift(); }
   }
 
