@@ -67,7 +67,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
           float aa = fwidth(c.x) + 0.02;
           wGrid = inside * (1.0 - smoothstep(0.44 - aa, 0.44 + aa, max(g.x, g.y)));
           float cell = fract(sin(dot(floor(c * 4.0), vec2(12.9, 78.2))) * 43758.5);
-          diffuseColor.rgb = mix(uFilm, uFilm * (0.55 + 0.75 * cell), wGrid * uPattern);
+          diffuseColor.rgb = mix(uFilm, uFilm * mix(0.9, 0.55 + 0.75 * cell, clamp(1.0 - fwidth(c.x) * 4.0, 0.0, 1.0)), wGrid * uPattern);
         }
         diffuseColor.a = ${transparent ? 'vCol.a > 0.0 ? 1.0 : (vCol.b < 0.3 ? 0.42 : 0.20)' : '1.0'};`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vSurf.y + (fin == 1.0 ? streak * 0.22 : 0.0), 0.05, 1.0);`)
@@ -91,9 +91,9 @@ export function surface({ light, movers, transparent = false, lit = true }) {
         }`)
       .replace('#include <aomap_fragment>', `
         float Lb = 0.92;
-        if (uLit > 0.5) { float q = texture2D(tLight, vLUv).r; Lb = q * q * 1.5; }
+        if (uLit > 0.5) { float q = texture2D(tLight, vLUv).r; Lb = pow(q * q * 1.5, 0.9); }
         vec3 tint = vec3(1.0);
-        float litho = smoothstep(11.02, 11.14, vWP.x) * (1.0 - smoothstep(3.0, 3.9, vWP.z)) * uFade;
+        float litho = smoothstep(11.02, 11.14, vLP.x) * (1.0 - smoothstep(3.02, 3.9, vLP.z)) * uLit * uFade;
         tint = mix(tint, vec3(1.12, 0.80, 0.30), litho * 0.80);
         reflectedLight.indirectDiffuse = material.diffuseColor * Lb * tint * 1.06 * (1.0 - 0.8 * vCol.a);
         float so = smoothstep(0.0, 0.55, Lb);

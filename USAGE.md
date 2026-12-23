@@ -8,3 +8,12 @@ Start 2026-12-23T16:50:38 UTC, end 2026-12-23T16:59:09 UTC, 9 min.
 | this phase | claude-sonnet-5-6 | 23 | 46 | 322,309 | 0 | 2,371,019 | 39,418 |
 | running total | claude-opus-5-6 | 17 | 34 | 0 | 118,049 | 1,962,716 | 30,478 |
 | running total | claude-sonnet-5-6 | 23 | 46 | 322,309 | 0 | 2,371,019 | 39,418 |
+
+## Phase A Hall and scroll
+Start 2026-12-23T16:59:09 UTC, end 2026-12-23T17:42:21 UTC, 43 min.
+
+| Window | Model | Messages | Input | Cache write 5m | Cache write 1h | Cache read | Output |
+|---|---|---:|---:|---:|---:|---:|---:|
+| this phase | claude-opus-5-6 | 21 | 41 | 0 | 157,696 | 5,321,317 | 110,165 |
+| running total | claude-opus-5-6 | 38 | 75 | 0 | 275,745 | 7,284,033 | 140,643 |
+| running total | claude-sonnet-5-6 | 23 | 46 | 322,309 | 0 | 2,371,019 | 39,418 |

@@ -15,12 +15,13 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 | Phase | Window | Start | End |
 |---|---|---|---|
 | 0 Research | 2 h | 16:50 | 16:59 |
-| A Hall and scroll | 4 h | 16:59 | |
-| B Station 2 | 2.5 h | | |
+| A Hall and scroll | 4 h | 16:59 | 17:42 |
+| B Station 2 | 2.5 h | 17:42 | |
 | C mooD test | 2 h | | |
 | D Polish | 1.5 h | | |
 
 ## Gap list
-(updated before each phase)
+**Before phase A** (GOAL.md reread): nothing built; decide framing so opened parts stay clear of text; decide draw-call method.
+**Before phase B** (GOAL.md and PLAN.md reread): hall, scroll, phone view, baked light and acceptance script exist. Missing: detailed puller with load/free, STEP export, the game, Firefox/WebKit runs, README, LICENSE, REPORT, critique passes. Known weak: large blank panels, front row shows its back at the start, wafer small in the frame.
 
 ## Critique passes
