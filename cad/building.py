@@ -31,12 +31,12 @@ def building():
     for sid, (x, w, d, row) in PLACE.items():
         n = str(int(sid[1:]))
         t = cq.Workplane().text(n, 520, 2.5, fontPath=FONT, halign="center", valign="center")
-        nums.append(t.translate((x * 1000 - w * 500 + 260 if row == "back" else x * 1000 - w * 500 + 260, -3800 if row == "back" else -4800, 0)))
+        nums.append(t.translate((x * 1000 - w * 500 + 260 if row == "back" else x * 1000 - w * 500 + 260, -3800 if row == "back" else -4470, 0)))
     s.add("numbers", group(*nums), "ink", tess=9.0)
     # arrows showing the flow
     def arrow(x, y, a):
         return cq.Workplane().polyline([(0, 90), (150, 0), (0, -90), (45, 0)]).close().extrude(2.5).rotate((0, 0, 0), (0, 0, 1), a).translate((x, y, 0))
-    s.add("flow_arrows", group(*[arrow(x, -4060 + 180, 0) for x in (3300, 5700)], *[arrow(x, -4900 - 60, 180) for x in (6900, 4300)],
+    s.add("flow_arrows", group(*[arrow(x, -4060 + 180, 0) for x in (3300, 5700)], *[arrow(x, -4470, 180) for x in (6900, 4300)],
                                arrow(14300, -4400, -90), arrow(9420, -4400, 90)), "orange")
     s.add("loop_inlay", group(cq.Workplane().rect(LOOP_R * 1000 - LOOP_L * 1000 - 700, 1500).extrude(2).edges("|Z").fillet(300)
                               .cut(cq.Workplane().rect(LOOP_R * 1000 - LOOP_L * 1000 - 760, 1440).extrude(5).edges("|Z").fillet(270))

@@ -102,8 +102,8 @@ def s03():
     s = Station("s03", "Wafer sawing and polishing")  # 2.8 x 1.9 m
     X = -620
     s.add("saw_base", cabinet(1450, 1700, 880, X, 0, 0, cols=3, vents=4), "panel")
-    s.add("saw_tower", group(bx(1450, 640, 1270, X, 530, 880, 12), bx(120, 1060, 1270, X - 665, -320, 880, 10), bx(120, 1060, 1270, X + 665, -320, 880, 10)), "panel")
-    s.add("saw_hood", group(bx(1210, 1060, 60, X, -320, 2080, 8), bx(1210, 50, 560, X, -825, 1530, 10)), "panel2", "hood", ghost=True)
+    s.add("saw_tower", group(bx(1450, 640, 1270, X, 530, 880, 12), dress(bx(120, 1060, 1270, X - 665, -320, 880, 10), X - 725, -320, 1515, 940, 1120, "x", slots=8), dress(bx(120, 1060, 1270, X + 665, -320, 880, 10), X + 725, -320, 1515, 940, 1120, "x", slots=8)), "panel")
+    s.add("saw_hood", group(bx(1210, 1060, 60, X, -320, 2080, 8), bx(1210, 50, 560, X, -825, 1530, 10).cut(cq.Workplane().box(980, 200, 380, centered=(True, True, False)).translate((X, -825, 1620)))), "panel2", "hood", ghost=True)
     s.add("saw_window", bx(980, 12, 380, X, -852, 1620, 2), "glass", "hood", ghost=True)
     rl = [(X, y, z) for y, z in ((-560, 1080), (-130, 1080))]
     s.add("wire_rollers", group(*[cy(115, 760, X - 380, y, z, "x", c=6) for _, y, z in rl]), "darksteel")
@@ -144,8 +144,8 @@ def s04():
     s = Station("s04", "Thin-film deposition")  # 2.2 x 1.3 m
     s.add("furnace_base", cabinet(1480, 1150, 760, -340, 0, 0, cols=3, vents=5), "panel")
     s.add("furnace_frame", group(bx(1480, 420, 1240, -340, 370, 760, 12), bx(70, 760, 1240, -1045, -190, 760, 8), bx(70, 760, 1240, 365, -190, 760, 8),
-                                 bx(1480, 1150, 70, -340, 0, 2000, 12)), "panel")
-    s.add("front_cover", group(bx(1330, 40, 1220, -340, -560, 770, 10)), "panel2", "cover", ghost=True)
+                                 dress(bx(1480, 1150, 70, -340, 0, 2000, 12), -340, 0, 2070, 1360, 1030, "z", seams=(-172, 172))), "panel")
+    s.add("front_cover", dress(dress(bx(1330, 40, 1220, -340, -560, 770, 10), -340, -580, 1610, 1210, 640, seams=(-107, 107)), -340, -580, 1020, 1210, 400, slots=9), "panel2", "cover", ghost=True)
     tubes = [(980), (1560)]
     ins, coils, quartz, caps, hot = [], [], [], [], []
     for z in tubes:
@@ -163,7 +163,7 @@ def s04():
     # load station with clean air
     s.add("load_base", cabinet(620, 1150, 760, 760, 0, 0, vents=3), "panel")
     s.add("load_posts", group(*[bx(50, 50, 1010, 760 + dx, dy, 760, 4) for dx in (-280, 280) for dy in (-540, 540)], bx(560, 40, 1010, 760, 540, 760, 6)), "panel2")
-    s.add("air_filter", group(bx(620, 1150, 230, 760, 0, 1770, 10)), "panel")
+    s.add("air_filter", dress(dress(bx(620, 1150, 230, 760, 0, 1770, 10), 760, -575, 1885, 540, 150, seams=(-37, 0, 37)), 760, 0, 2000, 520, 1050, "z", seams=(-263, 0, 263)), "panel")
     s.add("paddle_rail", group(bx(90, 90, 900, 940, 180, 780, 6), bx(560, 60, 40, 740, 100, 900, 5)), "darksteel")
     s.add("paddle", group(cy(14, 520, 440, -190, tubes[0] + 20, "x"), bx(120, 330, 60, 930, -40, tubes[0] - 6, 8)), "ceramic")
     s.add("gas_panel", group(bx(460, 60, 760, -340, 610, 1100, 8), *[cy(24, 200, -520 + i * 90, 640, 1300, c=4) for i in range(5)]), "alu")

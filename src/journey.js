@@ -9,7 +9,7 @@ export const FOV = 28;
 
 // viewing angles: [azimuth, elevation] desktop / phone. Front-row machines are seen from the aisle side (azimuth near 180).
 const VIEW = {
-  s01: [-14, 24], s02: [24, 14], s03: [-20, 27], s04: [20, 22], s05: [-16, 28], s06: [16, 20],
+  s01: [-14, 24], s02: [24, 14], s03: [-20, 27], s04: [20, 22], s05: [-16, 28], s06: [14, 33],
   s07: [164, 34], s08: [196, 38], s09: [162, 34], s10: [150, 36],
 };
 // what the wafer does inside each station: points visited, and the shape in which it leaves

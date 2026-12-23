@@ -187,6 +187,24 @@ def cabinet(w, d, h, x=0, y=0, z=0, cols=1, rows=(), plinth=70, vents=0, handles
     return b.translate((x, y, z))
 
 
+def dress(shape, x, y, z, w, h, face="y", slots=0, frame=True, seams=()):
+    """Cuts a panel frame, service slots and seams into a flat side. x, y, z: middle of that side; w, h: size of the frame.
+    face: "y" for a side that looks along y, "x" for one that looks along x, "z" for a top."""
+    def box(a, b, u, v):
+        dims = {"y": (a, 9, b), "x": (9, a, b), "z": (a, b, 9)}[face]
+        off = {"y": (u, 0, v), "x": (0, u, v), "z": (u, v, 0)}[face]
+        return cq.Workplane().box(*dims).translate((x + off[0], y + off[1], z + off[2]))
+    cuts = []
+    if frame:
+        cuts += [box(w, 5, 0, q * h / 2) for q in (-1, 1)] + [box(5, h, q * w / 2, 0) for q in (-1, 1)]
+    cuts += [box(w * 0.62, 9, 0, -h / 2 + 40 + i * 24) for i in range(slots)]
+    cuts += [box(w, 5, 0, v) for v in seams]
+    w0 = cq.Workplane(obj=shape) if not isinstance(shape, cq.Workplane) else shape
+    for c in cuts:
+        w0 = w0.cut(c)
+    return w0
+
+
 def screen(w, h, x, y, z, tilt=12, yaw=0):
     """Returns (housing, glass) of an operator screen facing the aisle."""
     a = bx(w, 26, h, 0, 0, 0, 6)

@@ -27,3 +27,13 @@ A bright, precise architectural model of a tiny chip line. Warm white panels, br
 **Before phase D** (GOAL.md and PLAN.md reread): the game runs as RISC-V code in three browsers, can be won and lost, keyboard and touch work. Missing: critique passes, STEP export, README, LICENSE, REPORT.
 
 ## Critique passes
+
+**Pass 1** (all stations viewed on desktop and phone, after phase C)
+| # | Weak point | Fix |
+|---|---|---|
+| 1 | The glow behind the monitor made the phone page wider than the screen; the Play button was cut off | section clips its overflow; all phone views fit again |
+| 2 | Floor numbers 7 to 10 hidden behind the front machines at the start | numbers and arrows moved into the aisle |
+| 3 | Large blank panels looked like plain boxes (3, 4, 7, 8, 9, 10) | panel frames, seams and service slots cut into the CAD parts; real window openings in the hoods of 3 and 10 |
+| 4 | Station 6: the wafer rail ran right across the wafer | camera higher, wafer and rail apart |
+| 5 | Station 8: a tall grey lock hid the chamber, beam hardly visible | lock lowered, chamber opening larger, beam thicker and up to the wafer |
+| 6 | mooD: red flash and lose screen unreadable, first view was a dark wall | weaker red, darkened background, start in front of the yellow window |

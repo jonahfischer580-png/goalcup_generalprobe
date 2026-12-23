@@ -33,7 +33,7 @@ a { color: inherit; }
 
 .desk { scroll-margin-top: 84px; }
 #bar { transition: color .25s, background-color .25s; } .dark #bar { color: #fff; background: #14191b; } .dark #map { visibility: hidden; } .dark .jump { visibility: hidden; }
-#mood { position: relative; z-index: 1; color: #e9edee; background: linear-gradient(#dfe3e4, #6d7579 12vh, #1a1f22 34vh, #121618 70%); padding: 30vh 28px 64px; }
+#mood { position: relative; z-index: 1; overflow: clip; color: #e9edee; background: linear-gradient(#dfe3e4, #6d7579 12vh, #1a1f22 34vh, #121618 70%); padding: 30vh 28px 64px; }
 .room { max-width: 1180px; margin: auto; display: grid; justify-items: center; }
 .say { width: 100%; display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 20px 48px; align-items: end; margin-bottom: 34px; }
 .say h2 { font-size: clamp(38px, 5.4vw, 76px); line-height: .95; font-weight: 800; font-stretch: 116%; letter-spacing: -.03em; }
