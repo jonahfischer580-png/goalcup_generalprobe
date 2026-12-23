@@ -87,7 +87,7 @@ def unwrap(meshes, size, pad):
         _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
         m["inv"], m["first"] = inv.reshape(-1), first
         area = np.linalg.norm(np.cross(m["P"][m["F"][:, 1]] - m["P"][m["F"][:, 0]], m["P"][m["F"][:, 2]] - m["P"][m["F"][:, 0]]), axis=1).sum() / 2
-        glow = m["mat"] in lib.TRANSPARENT or lib.MATERIALS[m["mat"]][4] > 0.5
+        glow = m["mat"] in lib.TRANSPARENT or lib.MATERIALS[m["mat"]][4] > 0.45
         k = m.get("texel", 0.12 if glow else 1.0 if area > 1 else 0.8)
         at.add_mesh((m["P"][first] * k).astype(np.float32), m["inv"][m["F"]].astype(np.uint32))
     co, po = xatlas.ChartOptions(), xatlas.PackOptions()
@@ -190,22 +190,42 @@ def _light(job):
     return (0.72 * acc + 0.62 * s / suns * ndl).astype(np.float32)
 
 
-def bake(meshes, occluders, size, name, rays, suns, skip=()):
+def opened(meshes, movers):
+    """The same meshes with every moving part in its open position."""
+    out = []
+    for m in meshes:
+        d, P, N = movers.get((m["name"].split("/")[0], m["mover"])), m["P"], m["N"]
+        if d and d["turn"]:
+            (x, y, z), deg = d["turn"]; k = np.array([x, y, z]) / np.linalg.norm([x, y, z]); a = math.radians(deg)
+            K = np.array([[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]]); R = np.eye(3) + math.sin(a) * K + (1 - math.cos(a)) * K @ K
+            p = np.array(d["pivot"]); P, N = (P - p) @ R.T + p, N @ R.T
+        if d and d["slide"]:
+            P = P + np.array(d["slide"])
+        out.append({**m, "P": P, "N": N})
+    return out
+
+
+def bake(meshes, occluders, size, name, rays, suns, movers=None):
+    """movers: also bake with opened covers; inner sides that are dark when shut take the light they get when open."""
     from PIL import Image
     from scipy import ndimage
     t = time.time()
     pos, nor, own = raster(meshes, size)
     mask = own >= 0
-    P, N = pos[mask].astype(np.float64), nor[mask].astype(np.float64)
+    jobs = [(pos[mask].astype(np.float64), nor[mask].astype(np.float64))]
+    if movers:
+        p2, n2, _ = raster(opened(meshes, movers), size)
+        jobs.append((p2[mask].astype(np.float64), n2[mask].astype(np.float64)))
     V, F, k = [], [], 0
     for m in occluders:
         V.append(m["P"]); F.append(m["F"] + k); k += len(m["P"])
     V, F = np.concatenate(V), np.concatenate(F)
     print(f"  {name}: {mask.sum()/1e6:.2f} M texels, {len(F)} occluder triangles, raster {time.time()-t:.0f} s", flush=True)
-    chunks = np.array_split(np.arange(len(P)), max(1, len(P) // 40000))
+    chunks, val = np.array_split(np.arange(mask.sum()), max(1, mask.sum() // 40000)), []
     with Pool(4, _init, (V, F)) as pool:
-        res = pool.map(_light, [(P[c], N[c], i, rays, suns) for i, c in enumerate(chunks)], chunksize=1)
-    L = np.zeros((size, size), np.float32); L[mask] = np.concatenate(res)
+        for P, N in jobs:
+            val.append(np.concatenate(pool.map(_light, [(P[c], N[c], i, rays, suns) for i, c in enumerate(chunks)], chunksize=1)))
+    L = np.zeros((size, size), np.float32); L[mask] = val[0] if len(val) == 1 else np.maximum(val[0], 0.85 * val[1])
     # noise filter inside each part, then grow into the padding
     w = mask.astype(np.float32)
     for _ in range(1):
@@ -307,7 +327,7 @@ def hall():
     solid = [m for m in allm + floor if not m["ghost"] and m["mat"] not in lib.TRANSPARENT]
     closed = [m for m in allm + floor if m["mat"] not in lib.TRANSPARENT and lib.MATERIALS[m["mat"]][4] < 0.85]
     r, q = (16, 6) if FAST else (256, 32)
-    bake(allm, solid, size, "hall_light", r, q)
+    bake(allm, solid, size, "hall_light", r, q, {(d["id"], k): v for d in man["stations"] for k, v in d["movers"].items()})
     bake(floor, closed, size, "floor_light", r, q)
     for m in allm + floor + item:
         m["Pl"], m["Nl"] = m["P"], m["N"]
@@ -318,13 +338,13 @@ def hall():
 def detail():
     from s02_detail import s02_detail
     s = s02_detail(); s.id = "s02"
-    ms = meshes_of(s)
-    d = describe(s, ms)
+    ms = meshes_of(s, 0.92)
+    d = describe(s, ms); d['growth'] = s.growth
     print("detail parts", len(s.parts), "triangles", d["triangles"])
     size = 1024 if FAST else 2048
     unwrap(ms, size, 2)
     solid = [m for m in ms if not m["ghost"] and m["mat"] not in lib.TRANSPARENT]
-    bake(ms, solid, size, "station2_light", 16 if FAST else 144, 6 if FAST else 24)
+    bake(ms, solid, size, "station2_light", 16 if FAST else 256, 6 if FAST else 24, {("s02", k): v for k, v in d["movers"].items()})
     for m in ms:
         m["Pl"], m["Nl"] = m["P"], m["N"]
     write_glb(TMP + "/station2.glb", ms)

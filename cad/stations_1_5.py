@@ -75,7 +75,7 @@ def s02():
     s.add("crucible_drive", group(cy(90, 300, 0, 0, 230, c=8), bx(260, 200, 160, 0, 40, 130, 10)), "darksteel")
     s.add("lower_chamber", group(ring(400, 385, 860, 0, 0, 640), ring(455, 398, 40, 0, 0, 620, c=5), ring(455, 398, 40, 0, 0, 1460, c=5),
                                  *[ring(412, 399, 22, 0, 0, z, c=4) for z in (790, 940, 1090, 1240, 1390)]), "steel", tess=1.25)
-    s.add("dome", rev([(455, 0), (455, 40), (400, 46), (360, 170), (250, 300), (150, 350), (150, 470), (190, 470), (190, 500), (95, 500), (95, 0)], 0, 0, 1500), "steel")
+    s.add("dome", rev([(455, 0), (455, 40), (402, 44), (388, 124), (346, 204), (278, 280), (200, 335), (150, 350), (150, 470), (190, 470), (190, 500), (95, 500), (95, 0)], 0, 0, 1500), "steel")
     s.add("melt_window", group(cy(74, 60, 0, -388, 1640, "y", c=6).rotate((0, -388, 1640), (1, -388, 1640), -38)), "graphite")
     s.add("melt_glow", group(cy(52, 6, 0, -396, 1640, "y").rotate((0, -388, 1640), (1, -388, 1640), -38)), "melt")
     s.add("gate_valve", group(bx(520, 300, 130, 60, 0, 2000, 10), cy(60, 200, 320, 0, 2065, "x", c=6)), "darksteel")
@@ -89,10 +89,11 @@ def s02():
     s.add("vacuum_pump", group(bx(420, 360, 330, 560, 700, 120, 14), cy(110, 330, 560, 560, 330, "y", c=8)), "blue")
     s.add("power_cabinet", cabinet(560, 380, 1750, -540, 740, 0, vents=6), "panel")
     s.add("bus_bars", group(*[bx(40, 420, 14, x, 470, 700, 2) for x in (-90, 90)]), "copper")
-    h, g = screen(360, 250, 690, -640, 1080, 18, 20)
-    s.add("console", group(h, bx(70, 60, 960, 690, -615, 120, 6)), "graphite")
+    h, g = screen(360, 250, 790, 90, 1250, 14, 14)
+    s.add("console", group(h, bx(70, 60, 1240, 790, 125, 0, 6)), "graphite")
     s.add("console_screen", g, "screen")
-    s.point("work", (0, 0, 1750))
+    s.point("work", (0, 0, 1500))
+    s.point("exit", (0, -230, 2760))
     s.point("dock", (0, -1160, 960))
     return s
 

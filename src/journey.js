@@ -48,8 +48,8 @@ export class Journey {
   // bounding box of the parts that open, over the whole motion, plus the working points
   openBox(sid, manOver) {
     const s = manOver || this.st[sid], box = new THREE.Box3();
-    for (const p of s.points ? Object.entries(s.points) : []) if (p[0] !== 'dock') box.expandByPoint(V(p[1]).addScalar(0.16)).expandByPoint(V(p[1]).addScalar(-0.16));
-    for (const [n, b] of Object.entries(s.moverBoxes || {})) for (const o of [0, 0.5, 1]) {
+    for (const p of s.points ? Object.entries(s.points) : []) if (p[0] !== 'dock' && p[0] !== 'exit') box.expandByPoint(V(p[1]).addScalar(0.16)).expandByPoint(V(p[1]).addScalar(-0.16));
+    for (const [n, b] of Object.entries(s.moverBoxes || {})) if (!s.frame || s.frame.includes(n)) for (const o of [0, 0.5, 1]) {
       const m = MoverTable.matrix(s.movers[n], o);
       for (const c of boxPoints(b)) box.expandByPoint(c.applyMatrix4(m));
     }
@@ -79,7 +79,7 @@ export class Journey {
   setDetail(d) { // the opened puller is framed from its real parts
     this.detail = d; if (!this.pose) return;
     const [az, el] = VIEW.s02;
-    this.closeup.s02 = fit(boxPoints(this.openBox('s02', d)), az - 14, this.phone ? el + 4 : el, this.safe, FOV, this.aspect);
+    this.closeup.s02 = fit(boxPoints(this.openBox('s02', d)), az - 24, this.phone ? el + 4 : el, this.safe, FOV, this.aspect);
   }
 
   blend(a, b, k, lift = 0) {
@@ -114,6 +114,7 @@ export class Journey {
     } else {
       const w = WORK[id], s = this.st[id];
       const o = Math.min(span(t, 0.16, 0.34), 1 - span(t, 0.68, 0.84));
+      if (id === 's02') { out.grow = span(t, 0.41, 0.62); out.lift = span(t, 0.625, 0.69); out.gone = t > 0.72; }
       out.open[id] = o;
       const near = id === 's02' ? Math.min(span(t, 0.10, 0.30), 1 - span(t, 0.70, 0.84)) : Math.min(span(t, 0.12, 0.32), 1 - span(t, 0.68, 0.84));
       const A = this.pose[id], B = this.closeup[id], C = this.pose[next];
@@ -126,10 +127,10 @@ export class Journey {
       const flat = new THREE.Quaternion(), up = w.tilt ? new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2) : flat;
       // t 0.34..0.44 in, 0.44..0.62 at work (shared by all stops), 0.62..0.70 out
       const it = out.item, arc = (a, b, k, h) => a.clone().lerp(b, k).add(new THREE.Vector3(0, h * Math.sin(Math.PI * k), 0));
-      const a = span(t, 0.33, 0.43), z = span(t, 0.61, 0.69);
+      const s2 = id === 's02', a = span(t, 0.33, 0.43), z = s2 ? span(t, 0.70, 0.81) : span(t, 0.61, 0.69);
       if (a < 1) { it.pos = arc(dockP, stops[0], a, 0.22); it.quat = flat.clone().slerp(up, a); it.kind = kindIn; if (swap && id !== 's10') it.scale = 1 - span(a, 0.8, 1); }
       else if (z > 0) {
-        const last = stops[stops.length - 1];
+        const last = s2 ? V(s.points.exit) : stops[stops.length - 1];
         it.pos = arc(last, dockP, z, 0.22); it.quat = (w.stops.length > 1 ? flat : up).clone().slerp(flat, z); it.kind = kindOut; if (swap && id !== 's10' && id !== 's03') it.scale = span(z, 0, 0.25);
       } else {
         const k = (t - 0.43) / 0.18, m = stops.length;

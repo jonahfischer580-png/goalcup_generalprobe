@@ -21,7 +21,7 @@ function streakTexture() {
 }
 
 export const shared = {
-  tStreak: { value: null }, uFilm: { value: new THREE.Color('#a9b4c4') }, uPattern: { value: 0 }, uGlow: { value: 1 }, uFade: { value: 1 },
+  tStreak: { value: null }, uFilm: { value: new THREE.Color('#a9b4c4') }, uPattern: { value: 0 }, uGlow: { value: 1 }, uFade: { value: 1 }, uMelt: { value: 1.27 }, uAxis: { value: new THREE.Vector2(4.75, 2.05) }, uRing: { value: 0.01 },
 };
 
 export function surface({ light, movers, transparent = false, lit = true }) {
@@ -33,18 +33,20 @@ export function surface({ light, movers, transparent = false, lit = true }) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
-        attribute vec4 aCol; attribute vec4 aSurf; uniform highp sampler2D tMovers;
+        attribute vec4 aCol; attribute vec4 aSurf; uniform highp sampler2D tMovers; uniform float uMelt;
         varying vec4 vCol; varying vec3 vSurf; varying vec3 vLP; varying vec3 vLN; varying vec2 vLUv; varying vec3 vWP;`)
       .replace('#include <beginnormal_vertex>', `
         int mi = int(aSurf.w + 0.5);
         mat4 MV = mat4(texelFetch(tMovers, ivec2(0, mi), 0), texelFetch(tMovers, ivec2(1, mi), 0), texelFetch(tMovers, ivec2(2, mi), 0), texelFetch(tMovers, ivec2(3, mi), 0));
         vec3 objectNormal = mat3(MV) * normal;`)
       .replace('#include <begin_vertex>', `vec3 transformed = (MV * vec4(position, 1.0)).xyz;
+        if (aSurf.z == 6.0) transformed.y = max(transformed.y, uMelt - 0.004);
+        if (aSurf.z == 7.0) transformed.y = min(transformed.y, uMelt);
         vCol = vec4(aCol.rgb * aCol.rgb, aCol.a); vSurf = vec3(aSurf.x / 255.0, aSurf.y / 255.0, aSurf.z); vLP = position; vLN = normal; vLUv = uv; vWP = transformed;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         varying vec4 vCol; varying vec3 vSurf; varying vec3 vLP; varying vec3 vLN; varying vec2 vLUv; varying vec3 vWP;
-        uniform sampler2D tLight, tStreak; uniform vec3 uFilm; uniform float uPattern, uGlow, uLit, uFade;`)
+        uniform sampler2D tLight, tStreak; uniform vec3 uFilm; uniform vec2 uAxis; uniform float uMelt, uRing, uPattern, uGlow, uLit, uFade;`)
       .replace('#include <map_fragment>', `
         float fin = floor(vSurf.z + 0.5);
         vec3 al = abs(normalize(vLN));
@@ -60,6 +62,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
           float seam = 1.0 - min(smoothstep(vec2(0.001), w, f).x, smoothstep(vec2(0.001), w, f).y);
           diffuseColor.rgb *= 1.0 - 0.32 * seam * min(1.0, 0.004 / max(w.x, w.y) + 0.35) * step(0.7, al.y);
         }
+        if (fin == 8.0) diffuseColor.rgb = vec3(0.03);
         float wGrid = 0.0;
         if (fin == 4.0) {
           vec2 c = vLP.xz / 0.0115; vec2 g = abs(fract(c) - 0.5); vec2 id = floor(c) + 0.5;
@@ -69,7 +72,7 @@ export function surface({ light, movers, transparent = false, lit = true }) {
           float cell = fract(sin(dot(floor(c * 4.0), vec2(12.9, 78.2))) * 43758.5);
           diffuseColor.rgb = mix(uFilm, uFilm * mix(0.9, 0.55 + 0.75 * cell, clamp(1.0 - fwidth(c.x) * 4.0, 0.0, 1.0)), wGrid * uPattern);
         }
-        diffuseColor.a = ${transparent ? 'vCol.a > 0.0 ? 1.0 : (vCol.b < 0.3 ? 0.42 : 0.20)' : '1.0'};`)
+        diffuseColor.a = ${transparent ? 'vCol.a > 0.0 ? 1.0 : (vCol.b < 0.3 ? 0.42 : vCol.r > 0.85 ? 0.11 : 0.20)' : '1.0'};`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = clamp(vSurf.y + (fin == 1.0 ? streak * 0.22 : 0.0), 0.05, 1.0);`)
       .replace('#include <metalnessmap_fragment>', `float metalnessFactor = vSurf.x;`)
       .replace('#include <normal_fragment_maps>', `
@@ -83,6 +86,13 @@ export function surface({ light, movers, transparent = false, lit = true }) {
         if (fin == 4.0) normal = normalize(normal + (viewMatrix * vec4(dFdx(wGrid) + 0.02 * sin(floor(vLP.x / 0.0115)), 0.0, 0.02 * sin(floor(vLP.z / 0.0115) * 2.0), 0.0)).xyz * uPattern);`)
       .replace('#include <emissivemap_fragment>', `
         totalEmissiveRadiance = vCol.rgb * vCol.a * uGlow * (0.55 + 0.75 * pow(abs(dot(normal, normalize(vViewPosition))), 1.5));
+        if (fin == 6.0) totalEmissiveRadiance = vec3(1.0, 0.20, 0.02) * 1.3 * exp(-max(0.0, vWP.y - uMelt) * 9.0);
+        if (fin == 7.0) { // liquid silicon: bright rim where the crystal grows, slow swirl
+          vec2 q = vWP.xz - uAxis; float r = length(q), a = atan(q.y, q.x);
+          float sw = texture2D(tStreak, vec2(a * 0.16 + r * 1.4, r * 0.9)).r;
+          totalEmissiveRadiance = mix(vec3(1.0, 0.17, 0.012), vec3(1.0, 0.46, 0.10), 0.35 * sw + 0.75 * exp(-pow((r - uRing) * 70.0, 2.0))) * 1.05;
+        }
+        if (fin == 8.0) totalEmissiveRadiance = vec3(1.0, 0.16, 0.015) * (0.75 + 0.35 * sin(vLP.y * 9.0));
         if (fin == 3.0) { // operator screen: a few honest lines, no text
           vec2 s = vec2(al.x > al.z ? vLP.z : vLP.x, vLP.y) * 34.0;
           float ln = step(0.45, fract(s.y)) * step(fract(sin(floor(s.y) * 12.9) * 43758.5) * 0.8 + 0.2, 1.0 - 0.0 * s.x);

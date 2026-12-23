@@ -49,6 +49,7 @@ export function openedFrame(sc, id) {
   const boxes = detail ? sc.station2.boxes : sc.man.stations.find((s) => s.id === id).moverBoxes, [w, h] = sc.size, m = new THREE.Matrix4();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, moved = 0;
   for (const [n, b] of Object.entries(boxes)) {
+    if (detail && !sc.station2.frame.includes(n)) continue; // the cable and the drive below the table move but do not open
     const k = table.index(n); m.fromArray(table.data, k * 16);
     const pts = boxPoints(b).map((p) => { const q = p.clone().applyMatrix4(m); moved = Math.max(moved, q.distanceTo(p) * 1000); return q.project(sc.camera); });
     for (const p of pts) { const x = (p.x + 1) / 2 * w, y = (1 - p.y) / 2 * h; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

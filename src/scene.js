@@ -9,6 +9,19 @@ import { stationPixels, partPositions, openedFrame } from './probe.js';
 
 const isClear = (m) => man.materials[m].alpha < 1;
 
+const partEntry = (parts, sid, p, table) => { const mesh = parts.get(`${sid}/${p.name}`); if (!mesh) throw new Error(`missing part ${sid}/${p.name}`); return { mesh, mat: p.mat, mover: table.index(p.mover) }; };
+const joined = (name, list, table, light, clear, lit = true) => {
+  if (!list.length) return null;
+  const m = new THREE.Mesh(joinGeometry(list, man.materials), surface({ light, movers: table, transparent: clear, lit }));
+  m.name = name; m.renderOrder = clear ? 2 : 0; return m;
+};
+const boxesOf = (parts, sid, list) => {
+  const out = {};
+  for (const p of list) if (p.mover) { const mesh = parts.get(`${sid}/${p.name}`); mesh.geometry.computeBoundingBox(); (out[p.mover] ||= new THREE.Box3()).union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)); }
+  return out;
+};
+export { partEntry, joined, boxesOf, isClear };
+
 export class Scene {
   constructor(canvas, page) { this.canvas = canvas; this.page = page; this.p = 0; this.target = 0; this.frames = []; this.ready = false; this.man = man; }
 
@@ -21,7 +34,7 @@ export class Scene {
     this.scene.environment = studio(r); this.scene.environmentIntensity = 0.9;
     this.camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 80);
     this.journey = new Journey(man);
-    const sfx = small ? '_s' : '';
+    const sfx = this.sfx = small ? '_s' : '';
     const [parts, hl, fl] = await Promise.all([loadParts('models/hall.glb'), this.light(`models/hall_light${sfx}.webp`), this.light(`models/floor_light${sfx}.webp`)]);
     this.build(parts, hl, fl);
     this.station2 = new Station2(this);
@@ -41,12 +54,8 @@ export class Scene {
 
   build(parts, hallLight, floorLight) {
     const g = new THREE.Group(); this.scene.add(g); this.stationMesh = {}; this.tables = {}; this.partCount = {};
-    const entry = (sid, p, table) => { const mesh = parts.get(`${sid}/${p.name}`); if (!mesh) throw new Error(`missing part ${sid}/${p.name}`); return { mesh, mat: p.mat, mover: table.index(p.mover) }; };
-    const add = (name, list, table, light, clear, lit = true) => {
-      if (!list.length) return null;
-      const m = new THREE.Mesh(joinGeometry(list, man.materials), surface({ light, movers: table, transparent: clear, lit }));
-      m.name = name; m.renderOrder = clear ? 2 : 0; g.add(m); return m;
-    };
+    const entry = (sid, p, table) => partEntry(parts, sid, p, table);
+    const add = (...a) => { const m = joined(...a); if (m) g.add(m); return m; };
     for (const s of man.stations) {
       const t = this.tables[s.id] = new MoverTable(s.movers);
       const solid = s.parts.filter((p) => !isClear(p.mat)).map((p) => entry(s.id, p, t)), clear = s.parts.filter((p) => isClear(p.mat)).map((p) => entry(s.id, p, t));
@@ -54,8 +63,7 @@ export class Scene {
       this.stationMesh[s.id] = [add(s.id, solid, t, hallLight, false), add(s.id + '_clear', clear, t, hallLight, true)].filter(Boolean);
       for (const m of this.stationMesh[s.id]) { m.geometry.computeBoundingSphere(); m.geometry.boundingSphere.radius += 1.2; }
       // boxes of the moving parts, for framing and for the checks
-      s.moverBoxes = {};
-      for (const p of s.parts) if (p.mover) { const mesh = parts.get(`${s.id}/${p.name}`); mesh.geometry.computeBoundingBox(); (s.moverBoxes[p.mover] ||= new THREE.Box3()).union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld)); }
+      s.moverBoxes = boxesOf(parts, s.id, s.parts);
     }
     const none = new MoverTable({}), b = man.building.parts;
     add('hall', b.filter((p) => !isClear(p.mat)).map((p) => entry('hall', p, none)), none, floorLight, false);
