@@ -47,7 +47,7 @@ npm run build && npm run accept
 | `game/` | mooD and the processor, both in C |
 | `tools/` | Acceptance check and screenshot tools |
 
-The built models are included, so CAD tools are only needed to change them: Python with `cadquery`, `xatlas`, `embreex`, `numpy` and `pillow`, then `PYTHON=python3 ./build.sh hall`, `./build.sh detail` and `./build.sh step`. `game/build.sh` rebuilds the game with clang.
+The built models are included, so CAD tools are only needed to change them: Python with `cadquery`, `xatlas`, `embreex`, `numpy`, `scipy` and `pillow`, then `PYTHON=python3 ./build.sh hall`, `./build.sh detail` and `./build.sh step`. `game/build.sh` rebuilds the game with clang.
 
 ## More
 
